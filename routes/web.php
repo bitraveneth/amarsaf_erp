@@ -608,6 +608,11 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::patch('payment-methods/instruments/{paymentInstrument}', [PaymentMethodController::class, 'updateInstrument'])->middleware('perm:accounting.manage')->name('payment-methods.instruments.update');
     Route::get('accounts', [AccountController::class, 'index'])->middleware('perm:accounting.manage')->name('accounts.index');
     Route::get('accounts/create', [AccountController::class, 'create'])->middleware('perm:accounting.manage')->name('accounts.create');
+    // LOCAL-PENDING-PUSH: next auto COA code for create form — keep on next push.
+    Route::get('accounts/next-code', [AccountController::class, 'nextCode'])->middleware('perm:accounting.manage')->name('accounts.next-code');
+    // LOCAL-PENDING-PUSH: chart-wide opening balances — keep on next push.
+    Route::get('accounts/opening-balances', [AccountController::class, 'openingBalances'])->middleware('perm:accounting.manage')->name('accounts.opening-balances');
+    Route::post('accounts/opening-balances', [AccountController::class, 'saveOpeningBalances'])->middleware('perm:accounting.manage')->name('accounts.opening-balances.save');
     Route::post('accounts', [AccountController::class, 'store'])->middleware('perm:accounting.manage')->name('accounts.store');
     Route::get('accounts/{account}', [AccountController::class, 'show'])->middleware('perm:accounting.manage')->name('accounts.show');
     Route::get('accounts/{account}/edit', [AccountController::class, 'edit'])->middleware('perm:accounting.manage')->name('accounts.edit');

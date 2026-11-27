@@ -64,26 +64,15 @@
                             :presets="$productNameOptions['presets'] ?? []"
                         />
 
-                        @if($isEdit)
-                            <div>
-                                <span class="{{ $labelClass }}">SKU</span>
-                                <div class="flex h-[42px] items-center rounded-lg border border-gray-200 bg-gray-50 px-3 dark:border-gray-700 dark:bg-gray-800/50">
-                                    <input type="hidden" name="sku" value="{{ old('sku', $product->sku) }}">
-                                    <span class="truncate font-mono text-sm font-medium uppercase tracking-wide text-gray-800 dark:text-gray-200">{{ $product->sku }}</span>
-                                </div>
-                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Fixed after creation.</p>
-                            </div>
-                        @else
-                            <x-admin.sku-field
-                                :value="old('sku', $product->sku ?? '')"
-                                product-type="finished"
-                                label="SKU"
-                                :compact="true"
-                            />
-                        @endif
-                        @error('sku')
-                            <p class="-mt-2 text-sm text-error-600">{{ $message }}</p>
-                        @enderror
+                        {{-- LOCAL-PENDING-PUSH: SKU auto + locked (client: no manual codes) — keep on next push. --}}
+                        <x-admin.sku-field
+                            :value="old('sku', $product->sku ?? '')"
+                            product-type="finished"
+                            label="SKU"
+                            :locked="true"
+                            :readonly="$isEdit"
+                            :compact="true"
+                        />
                     </div>
 
                     <div class="product-details-top__image">
@@ -179,14 +168,14 @@
                         @if($standardPackagingTypes->isNotEmpty())
                             <optgroup label="Standard">
                                 @foreach($standardPackagingTypes as $type)
-                                    <option value="{{ $type->id }}" @selected((string) $selectedPackagingId === (string) $type->id)>{{ $type->selectOptionLabel() }}</option>
+                                    <option value="{{ $type->id }}" data-code="{{ $type->code }}" @selected((string) $selectedPackagingId === (string) $type->id)>{{ $type->selectOptionLabel() }}</option>
                                 @endforeach
                             </optgroup>
                         @endif
                         @if($customPackagingTypes->isNotEmpty())
                             <optgroup label="Custom">
                                 @foreach($customPackagingTypes as $type)
-                                    <option value="{{ $type->id }}" @selected((string) $selectedPackagingId === (string) $type->id)>{{ $type->selectOptionLabel() }}</option>
+                                    <option value="{{ $type->id }}" data-code="{{ $type->code }}" @selected((string) $selectedPackagingId === (string) $type->id)>{{ $type->selectOptionLabel() }}</option>
                                 @endforeach
                             </optgroup>
                         @endif
@@ -206,15 +195,24 @@
         {{-- Codes --}}
         <div class="p-6">
             <div>
-                <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Codes & status</h2>
-                <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Retail barcode, tax class, and whether the SKU is orderable.</p>
+                <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Codes, MRP & status</h2>
+                <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Retail barcode, maximum retail price (MRP), tax class, and whether the SKU is orderable.</p>
             </div>
             <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div class="lg:col-span-2">
+                <div>
                     <label for="barcode" class="{{ $labelClass }}">Barcode</label>
                     <input type="text" id="barcode" name="barcode" value="{{ old('barcode', $product->barcode ?? '') }}"
                            class="{{ $inputClass }} font-mono text-sm" placeholder="EAN-13">
                     @error('barcode')<p class="mt-1 text-sm text-error-600">{{ $message }}</p>@enderror
+                </div>
+                {{-- LOCAL-PENDING-PUSH: MRP on product master (client) - keep on next push. --}}
+                <div>
+                    <label for="mrp" class="{{ $labelClass }}">MRP ({{ config('app.currency', 'BDT') }})</label>
+                    <input type="number" step="0.01" min="0" id="mrp" name="mrp"
+                           value="{{ old('mrp', $product->mrp ?? '') }}"
+                           class="{{ $inputClass }} tabular-nums" placeholder="0.00">
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Maximum retail price for this SKU.</p>
+                    @error('mrp')<p class="mt-1 text-sm text-error-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="tax_class_id" class="{{ $labelClass }}">VAT</label>
@@ -264,7 +262,7 @@
     @unless($isEdit)
         <div class="border-t border-gray-100 bg-gray-50/50 px-6 py-3 text-xs text-gray-500 dark:border-gray-800 dark:bg-gray-800/20 dark:text-gray-400">
             <p id="product-preset-hint" class="hidden mb-1 text-brand-600 dark:text-brand-400"></p>
-            After saving, set trade price and MRP on the
+            Set MRP above. Trade (agent) price can still be managed on the
             <a href="{{ route('admin.products.prices.index') }}" class="font-medium text-brand-600 dark:text-brand-400">price list</a>.
         </div>
     @endunless

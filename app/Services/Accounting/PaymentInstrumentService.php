@@ -18,7 +18,6 @@ class PaymentInstrumentService
     }
 
     /**
-    /**
      * @param  array<string, mixed>  $data
      */
     public function create(PaymentMethodCategory $category, array $data): PaymentInstrument
@@ -167,7 +166,8 @@ class PaymentInstrumentService
     protected function createLedger(Account $parent, string $name, string $slug): Account
     {
         $account = Account::create([
-            'code' => $this->nextChildCode($parent),
+            // LOCAL-PENDING-PUSH: reuse shared auto COA code generator — keep on next push.
+            'code' => $this->paths->nextChildCode($parent),
             'name' => $name,
             'slug' => $slug,
             'type' => $parent->type ?: 'asset',
@@ -182,20 +182,6 @@ class PaymentInstrumentService
         $this->resolver->forget($slug);
 
         return $account->fresh();
-    }
-
-    protected function nextChildCode(Account $parent): string
-    {
-        $codes = $parent->children()->pluck('code')->filter();
-        $numeric = $codes->filter(fn ($code) => ctype_digit((string) $code))->map(fn ($c) => (int) $c);
-
-        if ($numeric->isNotEmpty()) {
-            return (string) ($numeric->max() + 1);
-        }
-
-        $base = preg_replace('/\D+/', '', (string) $parent->code) ?: '1000';
-
-        return $base.str_pad((string) ($parent->children()->count() + 1), 2, '0', STR_PAD_LEFT);
     }
 
     protected function uniqueSlug(string $source, string $kind): string

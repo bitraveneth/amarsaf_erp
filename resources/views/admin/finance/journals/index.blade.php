@@ -44,6 +44,7 @@
                     <th class="is-right">Debit</th>
                     <th class="is-right">Credit</th>
                     <th>Status</th>
+                    <th class="is-right">Voucher</th>
                 </tr>
             </thead>
             <tbody>
@@ -64,10 +65,14 @@
                                 <span class="erp-badge-neutral">{{ ucfirst($entry->status) }}</span>
                             @endif
                         </td>
+                        <td class="is-right">
+                            {{-- LOCAL-PENDING-PUSH: styled PDF button on journal list — keep on next push. --}}
+                            <x-admin.pdf-button :href="route('admin.journals.pdf', $entry)" label="PDF" />
+                        </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7">
+                        <td colspan="8">
                             <x-admin.empty-state title="No journal entries found" description="Adjust your filters or create a new journal entry." />
                         </td>
                     </tr>

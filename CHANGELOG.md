@@ -7,6 +7,34 @@ Version tags follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [4.2.0] - 2026-11-28
+
+Client-driven master-data and costing rules, COA opening balances, journal UX polish, and learning hub sync.
+
+### Added
+
+- Chart of accounts opening balances: amount-only entry, chart-wide sheet, reverse-for-history, and show-page history.
+- Journal voucher PDF download button on journal screens.
+- Journal form auto-fill opposite debit/credit side with the opposite field locked.
+- Product catalog MRP column with inline edit; MRP field on finished-goods create/edit.
+- Packaging type codes auto-generated from name and locked after create.
+- BOM help tip for WAC (weighted average cost) next to Components.
+- Account opening balance service and dedicated opening-balances screen.
+
+### Changed
+
+- Finished goods, materials, and packaging codes are auto-generated and locked (no manual SKU/code entry).
+- BOM component unit cost is filled from inventory WAC (standard cost fallback) and is not editable; material cost override removed.
+- Retail MRP is maintained on product master and catalog (price list still supports trade price + MRP).
+- Learning hub courses, glossaries, screen maps, enrichments, and quizzes updated for auto SKU, WAC BOM costing, MRP, and Agent = distributor.
+- COA edit/show UX simplified (opening balance, type-to-confirm delete, clearer notices).
+
+### Notes for deploy
+
+- Branch: `v4.1`. Set `APP_VERSION=4.2.0`. See [`docs/v4-demo-deploy.md`](docs/v4-demo-deploy.md).
+- No new migrations required for these features if prior 4.1 schema is present.
+- After pull: `npm run build` (BOM form JS) then usual heal checklist on demo.
+
 ## [4.0.0] - 2026-11-09
 
 V4 accounting and reports. Payment methods, clearer finance screens, ledger gaps, and redesigned operational reports.

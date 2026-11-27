@@ -11,7 +11,7 @@
         <div>
             <h1 class="erp-dash-h1">{{ $isMaterials ? 'Add material' : 'Add product' }}</h1>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                {{ $isMaterials ? 'Define materials used in BOMs and costing.' : 'Finished good master data — set prices on the price list after saving.' }}
+                {{ $isMaterials ? 'Define materials used in BOMs and costing.' : 'Finished good master data — set MRP here; trade prices can also be managed on the price list.' }}
             </p>
         </div>
         <a href="{{ $isMaterials ? route('admin.materials.index') : route('admin.products.index') }}" class="erp-btn-secondary shrink-0">

@@ -115,7 +115,7 @@ class ProductController extends Controller
         $products = $query
             ->orderBy('volume_ml')
             ->orderBy('sku')
-            ->get(['id', 'sku', 'name', 'size', 'volume_ml', 'uom', 'barcode', 'base_price', 'is_active', 'packaging_type_id']);
+            ->get(['id', 'sku', 'name', 'size', 'volume_ml', 'uom', 'barcode', 'base_price', 'mrp', 'is_active', 'packaging_type_id']);
 
         $hasActiveFilters = filled($search) || filled($filter);
 
@@ -337,8 +337,31 @@ class ProductController extends Controller
 
         return response()->json([
             'sku' => SkuGenerator::suggest($data),
-            'hint' => SkuGenerator::formatHint(),
+            'hint' => 'Code is generated automatically. Manual numbering is not allowed.',
             'pattern' => SkuGenerator::pattern(),
+        ]);
+    }
+
+    /**
+     * Always assign SKU from attributes — never trust client-entered codes.
+     */
+    protected function autoSkuFromRequest(Request $request, bool $isMaterialsRoute): string
+    {
+        $productType = $request->input('product_type', $isMaterialsRoute ? 'raw' : 'finished');
+        $packagingCode = null;
+
+        if ($request->filled('packaging_type_id')) {
+            $packagingCode = PackagingType::query()
+                ->whereKey($request->input('packaging_type_id'))
+                ->value('code');
+        }
+
+        return SkuGenerator::suggest([
+            'product_type' => $productType,
+            'size' => $request->input('size'),
+            'uom' => $request->input('uom'),
+            'packaging' => $packagingCode,
+            'material_category_id' => $request->input('material_category_id'),
         ]);
     }
 
@@ -380,8 +403,9 @@ class ProductController extends Controller
     {
         $isMaterialsRoute = $request->routeIs('admin.materials.*');
 
+        // LOCAL-PENDING-PUSH: force auto SKU; ignore client sku — keep on next push.
         $data = $request->validate([
-            'sku' => ['required', 'string', 'unique:products,sku', SkuGenerator::validationRule()],
+            'sku' => 'nullable|string', // display-only; overwritten below
             'name' => 'required|string',
             'brand' => $isMaterialsRoute ? 'prohibited' : 'nullable|string|max:80',
             // When creating products from the main catalog screen we now focus on
@@ -406,7 +430,7 @@ class ProductController extends Controller
             'qr_code' => 'nullable|string',
             'image_path' => 'nullable|string',
             'base_price' => $isMaterialsRoute ? 'nullable|numeric|min:0' : 'prohibited',
-            'mrp' => 'nullable|numeric|min:0',
+            'mrp' => $isMaterialsRoute ? 'prohibited' : 'nullable|numeric|min:0',
             'standard_cost' => 'nullable|numeric|min:0',
             'reorder_level' => 'nullable|integer|min:0',
             'supplier_name' => 'nullable|string',
@@ -415,7 +439,7 @@ class ProductController extends Controller
             'is_active' => 'sometimes|boolean',
         ]);
 
-        $data['sku'] = SkuGenerator::normalize($data['sku']);
+        $data['sku'] = $this->autoSkuFromRequest($request, $isMaterialsRoute);
 
         // Default type to "finished" if the form did not explicitly send it
         $data['product_type'] = $data['product_type'] ?? 'finished';
@@ -425,9 +449,13 @@ class ProductController extends Controller
                 ? $data['sourcing']
                 : 'purchased';
         } else {
-            unset($data['sourcing'], $data['chemical_name'], $data['mrp'], $data['base_price']);
+            // LOCAL-PENDING-PUSH: keep MRP on finished master; trade price still via price list - keep on next push.
+            unset($data['sourcing'], $data['chemical_name'], $data['base_price']);
             $data['brand'] = filled($data['brand'] ?? null) ? $data['brand'] : 'SAF';
             $data['base_price'] = 0;
+            $data['mrp'] = isset($data['mrp']) && $data['mrp'] !== null && $data['mrp'] !== ''
+                ? (float) $data['mrp']
+                : null;
         }
 
         // Default standard_cost to base_price for finished SKUs if not provided
@@ -509,8 +537,9 @@ class ProductController extends Controller
     {
         $isMaterialsRoute = $request->routeIs('admin.materials.*');
 
+        // LOCAL-PENDING-PUSH: SKU immutable after create — keep on next push.
         $data = $request->validate([
-            'sku' => ['required', 'string', 'unique:products,sku,' . $product->id, SkuGenerator::validationRule()],
+            'sku' => 'nullable|string', // ignored; kept as existing
             'name' => 'required|string',
             'brand' => $isMaterialsRoute ? 'prohibited' : 'nullable|string|max:80',
             'product_type' => 'nullable|in:finished,raw,service,inhouse',
@@ -532,7 +561,7 @@ class ProductController extends Controller
             'qr_code' => 'nullable|string',
             'image_path' => 'nullable|string',
             'base_price' => $isMaterialsRoute ? 'nullable|numeric|min:0' : 'prohibited',
-            'mrp' => 'nullable|numeric|min:0',
+            'mrp' => $isMaterialsRoute ? 'prohibited' : 'nullable|numeric|min:0',
             'standard_cost' => 'nullable|numeric|min:0',
             'reorder_level' => 'nullable|integer|min:0',
             'supplier_name' => 'nullable|string',
@@ -541,7 +570,7 @@ class ProductController extends Controller
             'is_active' => 'sometimes|boolean',
         ]);
 
-        $data['sku'] = SkuGenerator::normalize($data['sku']);
+        $data['sku'] = $product->sku;
 
         $data['product_type'] = $data['product_type'] ?? $product->product_type ?? 'finished';
 
@@ -550,8 +579,12 @@ class ProductController extends Controller
                 ? $data['sourcing']
                 : ($product->sourcing ?? 'purchased');
         } else {
-            unset($data['sourcing'], $data['chemical_name'], $data['mrp'], $data['base_price']);
+            // LOCAL-PENDING-PUSH: keep MRP on finished master; do not wipe trade price - keep on next push.
+            unset($data['sourcing'], $data['chemical_name'], $data['base_price']);
             $data['brand'] = filled($data['brand'] ?? null) ? $data['brand'] : ($product->brand ?? 'SAF');
+            $data['mrp'] = array_key_exists('mrp', $data) && $data['mrp'] !== null && $data['mrp'] !== ''
+                ? (float) $data['mrp']
+                : null;
         }
         if (! isset($data['standard_cost'])) {
             $data['standard_cost'] = $product->standard_cost ?? 0;
@@ -704,11 +737,15 @@ class ProductController extends Controller
 
         $data = $request->validate([
             'mrp' => 'nullable|numeric|min:0',
-            'base_price' => 'required|numeric|min:0',
+            'base_price' => 'nullable|numeric|min:0',
         ]);
 
-        $mrp = $data['mrp'] !== null && $data['mrp'] !== '' ? (float) $data['mrp'] : null;
-        $basePrice = (float) $data['base_price'];
+        $mrp = array_key_exists('mrp', $data) && $data['mrp'] !== null && $data['mrp'] !== ''
+            ? (float) $data['mrp']
+            : null;
+        $basePrice = array_key_exists('base_price', $data) && $data['base_price'] !== null && $data['base_price'] !== ''
+            ? (float) $data['base_price']
+            : (float) ($product->base_price ?? 0);
 
         if ($mrp !== null && $basePrice > $mrp) {
             return back()
@@ -721,9 +758,7 @@ class ProductController extends Controller
             'base_price' => $basePrice,
         ]);
 
-        return redirect()
-            ->to(route('admin.products.prices.index', array_filter(request()->only(['q', 'filter']))))
-            ->with('status', $product->sku . ' prices saved.');
+        return back()->with('status', $product->sku . ' prices saved.');
     }
 
     public function showPriceList(Product $product)

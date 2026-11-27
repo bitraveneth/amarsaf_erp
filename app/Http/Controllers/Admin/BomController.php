@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BillOfMaterial;
 use App\Models\BomItem;
 use App\Models\Product;
+use App\Services\Accounting\InventoryCostingService;
 use App\Services\Manufacturing\ManufacturingNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -71,12 +72,13 @@ class BomController extends Controller
             ? BillOfMaterial::generateDefaultName($product, versioned: true)
             : BillOfMaterial::generateDefaultName($product);
 
+        // LOCAL-PENDING-PUSH: BOM cost from WAC only; no manual override — keep on next push.
         $bom = BillOfMaterial::create([
             'product_id' => $data['product_id'],
             'name' => filled($data['name'] ?? null) ? $data['name'] : $defaultName,
             'is_active' => $isActive,
             'notes' => $data['notes'] ?? null,
-            'material_unit_cost' => $data['material_unit_cost'] ?? null,
+            'material_unit_cost' => null,
         ]);
 
         $this->syncActiveBom($bom);
@@ -113,11 +115,12 @@ class BomController extends Controller
 
         $this->validateBomItems((int) $bom->product_id, $items->all());
 
+        // LOCAL-PENDING-PUSH: BOM cost from WAC only; no manual override — keep on next push.
         $bom->update([
             'name' => filled($data['name'] ?? null) ? $data['name'] : BillOfMaterial::generateDefaultName($bom->product),
             'is_active' => $request->boolean('is_active'),
             'notes' => $data['notes'] ?? null,
-            'material_unit_cost' => $data['material_unit_cost'] ?? null,
+            'material_unit_cost' => null,
         ]);
 
         $this->syncActiveBom($bom);
@@ -246,6 +249,22 @@ class BomController extends Controller
 
         $materialsForForm = $materials->concat($extraMaterials)->sortBy('name')->values();
 
+        $wacByProduct = app(InventoryCostingService::class)
+            ->weightedAverageUnitCosts($materialsForForm->pluck('id')->all());
+
+        // Prefill / refresh line costs from live WAC (not stale typed values).
+        $initialRows = collect($initialRows)->map(function ($row) use ($wacByProduct) {
+            $componentId = (int) ($row['component_product_id'] ?? 0);
+            $wac = $componentId > 0 ? ($wacByProduct[$componentId] ?? null) : null;
+
+            return [
+                'component_product_id' => (string) ($row['component_product_id'] ?? ''),
+                'quantity' => $row['quantity'] ?? 1,
+                'unit_cost' => $wac !== null && $wac > 0 ? $wac : '',
+                'unit' => $row['unit'] ?? '',
+            ];
+        })->values()->all();
+
         return [
             'products' => $products,
             'materials' => $materialsForForm,
@@ -261,6 +280,7 @@ class BomController extends Controller
                     'name' => $p->name,
                     'uom' => $p->uom ?: 'piece',
                     'standard_cost' => $p->standard_cost !== null ? (float) $p->standard_cost : null,
+                    'avg_unit_cost' => (float) ($wacByProduct[$p->id] ?? 0),
                     'type' => strtoupper($p->product_type ?? 'raw'),
                 ])->values()->all(),
                 'activeBomsByProduct' => $activeBomsByProduct,
@@ -276,16 +296,11 @@ class BomController extends Controller
                 'autoName' => old('auto_name', $bom ? '0' : '1') === '1',
                 'notes' => old('notes', $bom?->notes ?? ''),
                 'isActive' => (bool) old('is_active', $bom?->is_active ?? true),
-                'materialUnitCost' => old('material_unit_cost', $bom?->material_unit_cost ?? ''),
+                'materialUnitCost' => '',
                 'lockProduct' => (bool) $bom,
                 'materialSearch' => old('material_search', ''),
                 'copyFromBomId' => old('copy_from_bom_id', $prefillSourceBomId ?? ''),
-                'initialRows' => collect($initialRows)->map(fn ($row) => [
-                    'component_product_id' => (string) ($row['component_product_id'] ?? ''),
-                    'quantity' => $row['quantity'] ?? 1,
-                    'unit_cost' => $row['unit_cost'] ?? '',
-                    'unit' => $row['unit'] ?? '',
-                ])->values()->all(),
+                'initialRows' => $initialRows,
                 'currencyCode' => config('app.currency', 'BDT'),
             ],
         ];
@@ -297,11 +312,11 @@ class BomController extends Controller
             'name' => 'nullable|string|max:255',
             'is_active' => 'sometimes|boolean',
             'notes' => 'nullable|string',
-            'material_unit_cost' => 'nullable|numeric|min:0',
+            'material_unit_cost' => 'nullable|numeric|min:0', // ignored; always null
             'items' => 'required|array|min:1',
             'items.*.component_product_id' => 'required|exists:products,id',
             'items.*.quantity' => 'required|numeric|min:0.0001',
-            'items.*.unit_cost' => 'nullable|numeric|min:0',
+            'items.*.unit_cost' => 'nullable|numeric|min:0', // ignored; overwritten from WAC
             'items.*.unit' => 'nullable|string|max:50',
         ];
 
@@ -314,20 +329,21 @@ class BomController extends Controller
 
     protected function normalizeItems(array $items)
     {
-        $components = Product::whereIn('id', collect($items)->pluck('component_product_id')->filter())
-            ->get()
-            ->keyBy('id');
+        $componentIds = collect($items)->pluck('component_product_id')->filter()->map(fn ($id) => (int) $id);
+        $components = Product::whereIn('id', $componentIds)->get()->keyBy('id');
+        $wacByProduct = app(InventoryCostingService::class)->weightedAverageUnitCosts($componentIds);
 
         return collect($items)
-            ->map(function ($item) use ($components) {
-                $component = $components->get((int) $item['component_product_id']);
+            ->map(function ($item) use ($components, $wacByProduct) {
+                $componentId = (int) $item['component_product_id'];
+                $component = $components->get($componentId);
+                $wac = (float) ($wacByProduct[$componentId] ?? 0);
 
                 return [
-                    'component_product_id' => (int) $item['component_product_id'],
+                    'component_product_id' => $componentId,
                     'quantity' => (float) $item['quantity'],
-                    'unit_cost' => array_key_exists('unit_cost', $item) && $item['unit_cost'] !== '' && $item['unit_cost'] !== null
-                        ? (float) $item['unit_cost']
-                        : ($component?->standard_cost !== null ? (float) $component->standard_cost : null),
+                    // LOCAL-PENDING-PUSH: force WAC; ignore client unit_cost — keep on next push.
+                    'unit_cost' => $wac > 0 ? $wac : null,
                     'unit' => filled($item['unit'] ?? null)
                         ? $item['unit']
                         : ($component?->uom ?: 'piece'),

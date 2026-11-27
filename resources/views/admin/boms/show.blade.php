@@ -107,7 +107,13 @@
 
     <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
         <div class="border-b border-gray-100 px-6 py-4 dark:border-gray-800">
-            <h3 class="text-lg font-medium text-gray-900 dark:text-white">Components</h3>
+            <h3 class="inline-flex items-center gap-2 text-lg font-medium text-gray-900 dark:text-white">
+                Components
+                <x-admin.help-tip label="What is WAC?">
+                    Unit cost (WAC) is the weighted average cost from stock when this BOM was last saved.
+                    Blank means that material had no stock average and no standard cost.
+                </x-admin.help-tip>
+            </h3>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full">
@@ -116,7 +122,7 @@
                         <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Material</th>
                         <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">SKU</th>
                         <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Qty per unit</th>
-                        <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Unit cost</th>
+                        <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Unit cost (WAC)</th>
                         <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Line cost</th>
                     </tr>
                 </thead>

@@ -56,8 +56,10 @@ class ProductionVarianceService
             return 0.0;
         }
 
-        if ($bom->material_unit_cost !== null && (float) $bom->material_unit_cost > 0) {
-            return (float) $bom->material_unit_cost;
+        // Prefer computed WAC-based line sum (manual material_unit_cost override removed).
+        $computed = $bom->computedMaterialUnitCost();
+        if ($computed !== null && $computed > 0) {
+            return $computed;
         }
 
         $total = 0.0;

@@ -56,7 +56,7 @@
         <div>
             <h1 class="erp-dash-h1">Product catalog</h1>
             <p class="mt-1 max-w-xl text-sm text-gray-500 dark:text-gray-400">
-                Master data for finished goods — identity, specs, and compliance. Pricing is managed on the price list.
+                Master data for finished goods — identity, specs, MRP, and compliance. Trade prices can also be managed on the price list.
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -129,6 +129,7 @@
                             <th class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500">Product</th>
                             <th class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500">UOM</th>
                             <th class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500">Barcode</th>
+                            <th class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500">MRP</th>
                             <th class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500">Trade price</th>
                             <th class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
                             <th class="px-5 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 sm:px-6">Actions</th>
@@ -136,7 +137,7 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @foreach($products as $product)
-                            <tr class="hover:bg-gray-50/60 dark:hover:bg-gray-800/30">
+                            <tr class="hover:bg-gray-50/60 dark:hover:bg-gray-800/30" x-data="{ editingMrp: false }">
                                 <td class="px-5 py-3 font-mono text-sm text-gray-900 dark:text-white sm:px-6">{{ $product->sku }}</td>
                                 <td class="px-4 py-3">
                                     <a href="{{ route('admin.products.show', $product) }}"
@@ -156,6 +157,31 @@
                                     @else
                                         <span class="text-amber-600 dark:text-amber-400">—</span>
                                     @endif
+                                </td>
+                                {{-- LOCAL-PENDING-PUSH: MRP on SKU listing (client) - keep on next push. --}}
+                                <td class="px-4 py-3 text-sm tabular-nums text-gray-900 dark:text-white" x-show="!editingMrp">
+                                    <button type="button"
+                                            @click="editingMrp = true"
+                                            class="text-left hover:text-brand-600 dark:hover:text-brand-400"
+                                            title="Edit MRP">
+                                        @if($product->mrp !== null && (float) $product->mrp > 0)
+                                            {{ number_format($product->mrp, 2) }}
+                                        @else
+                                            <span class="text-amber-600 dark:text-amber-400">Set MRP</span>
+                                        @endif
+                                    </button>
+                                </td>
+                                <td class="px-4 py-3" x-show="editingMrp" x-cloak colspan="1">
+                                    <form method="POST" action="{{ route('admin.products.prices.update', $product) }}" class="flex items-center gap-2">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="base_price" value="{{ $product->base_price ?? 0 }}">
+                                        <input type="number" step="0.01" min="0" name="mrp" value="{{ $product->mrp }}"
+                                               class="w-28 rounded-lg border border-gray-300 px-2 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                                               placeholder="0.00" autofocus>
+                                        <button type="submit" class="rounded-lg bg-brand-500 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-600">Save</button>
+                                        <button type="button" @click="editingMrp = false" class="text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400">Cancel</button>
+                                    </form>
                                 </td>
                                 <td class="px-4 py-3 text-sm tabular-nums text-gray-900 dark:text-white">
                                     @if((float) ($product->base_price ?? 0) > 0)

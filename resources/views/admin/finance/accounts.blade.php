@@ -34,6 +34,8 @@
                 'label' => '',
                 'exportQuery' => $filterQuery,
             ])
+            {{-- LOCAL-PENDING-PUSH: link to chart-wide opening balances — keep on next push. --}}
+            <a href="{{ route('admin.accounts.opening-balances') }}" class="erp-btn-secondary">Opening balances</a>
             <a href="{{ route('admin.accounts.create') }}" class="erp-btn-primary">Add account</a>
             @if($isBalanceView)
                 <x-dashboard.period-filter

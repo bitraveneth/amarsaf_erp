@@ -6,7 +6,7 @@
  */
 return [
     '_common' => [
-        ['term' => ['en' => 'SKU', 'bn' => 'SKU'], 'def' => ['en' => 'Stock Keeping Unit — unique code for each material or product. Never duplicate.', 'bn' => 'স্টক কিপিং ইউনিট — প্রতিটি কাঁচামাল/পণ্যের অনন্য কোড। দুবার নয়।'], 'courses' => ['all']],
+        ['term' => ['en' => 'SKU', 'bn' => 'SKU'], 'def' => ['en' => 'Stock Keeping Unit — unique code for each material or product. Auto-generated and locked on create; never typed manually.', 'bn' => 'স্টক কিপিং ইউনিট — স্বয়ং তৈরি ও লক; ম্যানুয়াল টাইপ নয়।'], 'courses' => ['all']],
         ['term' => ['en' => 'UOM', 'bn' => 'UOM'], 'def' => ['en' => 'Unit of measure — how qty is counted (piece, carton, liter, kg).', 'bn' => 'পরিমাপের একক — piece, carton, liter, kg ইত্যাদি।'], 'courses' => ['all']],
         ['term' => ['en' => 'Active (master data)', 'bn' => 'Active'], 'def' => ['en' => 'Inactive items are hidden from new orders, BOMs, and POs.', 'bn' => 'নিষ্ক্রিয় আইটেম নতুন অর্ডার, BOM, PO-তে আসে না।'], 'courses' => ['all']],
         ['term' => ['en' => 'GL (General Ledger)', 'bn' => 'GL'], 'def' => ['en' => 'Accounting ledger where invoices, receipts, and journals post debits and credits.', 'bn' => 'হিসাবের লেজার — ইনভয়েস, রসিদ, জার্নাল এখানে পোস্ট হয়।'], 'courses' => ['accounting', 'profit-loss', 'reports', 'overview']],
@@ -28,12 +28,13 @@ return [
         ['term' => ['en' => 'Product', 'bn' => 'পণ্য'], 'def' => ['en' => 'Finished goods you sell to agents — output of manufacturing.', 'bn' => 'এজেন্টকে বিক্রয়যোগ্য তৈরি পণ্য।']],
         ['term' => ['en' => 'Raw material type', 'bn' => 'Raw'], 'def' => ['en' => 'Physical stock-tracked items: bottles, caps, cartons, water.', 'bn' => 'স্টকযুক্ত কাঁচামাল: বোতল, ক্যাপ, কার্টন।']],
         ['term' => ['en' => 'Service material type', 'bn' => 'Service'], 'def' => ['en' => 'Non-stock costs like factory labour or utilities — expensed, not inventoried.', 'bn' => 'নন-স্টক খরচ — শ্রম, ইউটিলিটি; স্টক নয়।']],
-        ['term' => ['en' => 'Standard cost', 'bn' => 'Standard cost'], 'def' => ['en' => 'Default unit cost on material master — used in BOM and COGS estimates.', 'bn' => 'কাঁচামালের ডিফল্ট ইউনিট খরচ — BOM ও COGS অনুমানে।']],
+        ['term' => ['en' => 'Standard cost', 'bn' => 'Standard cost'], 'def' => ['en' => 'Fallback unit cost on material master when no stock WAC exists yet — used until purchases create an average.', 'bn' => 'স্টক WAC না থাকলে ফলব্যাক ইউনিট খরচ — ক্রয়ের পর অ্যাভারেজ তৈরি হয়।']],
+        ['term' => ['en' => 'MRP (retail)', 'bn' => 'MRP (রিটেইল)'], 'def' => ['en' => 'Maximum retail price on a finished SKU — set on product master or catalog list. Not the same as Inventory MRP planning.', 'bn' => 'তৈরি SKU-র সর্বোচ্চ খুচরা মূল্য — পণ্য মাস্টার/তালিকায়। Inventory MRP পরিকল্পনা নয়।']],
         ['term' => ['en' => 'Tax class', 'bn' => 'Tax class'], 'def' => ['en' => 'Links product to VAT rate on customer invoices.', 'bn' => 'পণ্যের VAT হার — গ্রাহক ইনভয়েসে।']],
-        ['term' => ['en' => 'Price list', 'bn' => 'Price list'], 'def' => ['en' => 'Optional special prices per agent or zone.', 'bn' => 'এজেন্ট/জোন অনুযায়ী আলাদা মূল্য।']],
+        ['term' => ['en' => 'Price list', 'bn' => 'Price list'], 'def' => ['en' => 'Trade prices (and MRP review) per SKU; optional special prices per agent.', 'bn' => 'SKU অনুযায়ী ট্রেড মূল্য ও MRP; এজেন্ট আলাদা মূল্য ঐচ্ছিক।']],
     ],
     'agents' => [
-        ['term' => ['en' => 'Agent', 'bn' => 'এজেন্ট'], 'def' => ['en' => 'Distributor or dealer who buys finished goods on credit and sells in their territory.', 'bn' => 'ডিস্ট্রিবিউটর/ডিলার — তৈরি পণ্য ক্রেডিটে কিনে বিক্রি করে।']],
+        ['term' => ['en' => 'Agent', 'bn' => 'এজেন্ট'], 'def' => ['en' => 'Distributor, dealer, or sales client who buys finished goods — this is the sales party master (no separate Customer menu).', 'bn' => 'ডিস্ট্রিবিউটর/ডিলার/বিক্রয় ক্লায়েন্ট — এটিই বিক্রয় পার্টি মাস্টার (আলাদা Customer মেনু নেই)।']],
         ['term' => ['en' => 'Zone', 'bn' => 'জোন'], 'def' => ['en' => 'Geographic area linked to delivery routes and pricing.', 'bn' => 'ভৌগোলিক এলাকা — রুট ও মূল্যের সাথে যুক্ত।']],
         ['term' => ['en' => 'Credit limit', 'bn' => 'Credit limit'], 'def' => ['en' => 'Maximum outstanding AR allowed before new orders may be blocked.', 'bn' => 'সর্বোচ্চ বকেয়া — এর বেশি হলে অর্ডার ব্লক হতে পারে।']],
         ['term' => ['en' => 'Commission rule', 'bn' => 'Commission rule'], 'def' => ['en' => 'Formula for agent commission on net sales — posts as expense on settlement.', 'bn' => 'নেট বিক্রয়ে কমিশন সূত্র — নিষ্পত্তিতে খরচ।']],
@@ -63,10 +64,11 @@ return [
         ['term' => ['en' => 'Route cost vs sales', 'bn' => 'রুট খরচ বনাম বিক্রয়'], 'def' => ['en' => 'Report comparing fleet + carrier spend to sales by delivery route.', 'bn' => 'রুট অনুযায়ী ফ্লিট + ক্যারিয়ার খরচ বিক্রয়ের সাথে তুলনা।']],
     ],
     'manufacturing' => [
-        ['term' => ['en' => 'BOM', 'bn' => 'BOM'], 'def' => ['en' => 'Active recipe — without it, production may not consume materials correctly.', 'bn' => 'সক্রিয় রেসিপি — ছাড়া কাঁচামাল সঠিক কাটতে নাও পারে।']],
+        ['term' => ['en' => 'BOM', 'bn' => 'BOM'], 'def' => ['en' => 'Active recipe (qty per 1 FG unit). Line unit costs are locked WAC — without an active BOM, production may not consume materials correctly.', 'bn' => 'সক্রিয় রেসিপি (প্রতি ১ FG)। লাইন কস্ট লকড WAC — সক্রিয় BOM ছাড়া কাঁচামাল সঠিক কাটতে নাও পারে।']],
+        ['term' => ['en' => 'WAC', 'bn' => 'WAC'], 'def' => ['en' => 'Weighted average cost from stock (value ÷ qty). BOM unit cost is filled from WAC and cannot be typed.', 'bn' => 'স্টকের ওয়েটেড অ্যাভারেজ কস্ট (মূল্য ÷ পরিমাণ)। BOM ইউনিট কস্ট WAC থেকে — টাইপ করা যায় না।']],
         ['term' => ['en' => 'Batch / lot', 'bn' => 'Batch'], 'def' => ['en' => 'Traceability code tying production output to QC and sales.', 'bn' => 'ট্রেসেবিলিটি কোড — QC ও বিক্রয়ের সাথে।']],
         ['term' => ['en' => 'Production run', 'bn' => 'Production run'], 'def' => ['en' => 'Execution record: product, qty, line, shift, materials consumed.', 'bn' => 'উৎপাদন রেকর্ড — পণ্য, পরিমাণ, লাইন, কাঁচামাল।']],
-        ['term' => ['en' => 'material_unit_cost', 'bn' => 'material_unit_cost'], 'def' => ['en' => 'Calculated cost per FG unit after BOM consumption — used for COGS estimate.', 'bn' => 'BOM পর FG প্রতি খরচ — COGS অনুমানে।']],
+        ['term' => ['en' => 'material_unit_cost', 'bn' => 'material_unit_cost'], 'def' => ['en' => 'Estimated cost per FG unit from BOM lines (WAC × qty) — used for COGS estimate.', 'bn' => 'BOM লাইন (WAC × পরিমাণ) থেকে FG প্রতি খরচ — COGS অনুমানে।']],
         ['term' => ['en' => 'Pending receipts', 'bn' => 'Pending receipts'], 'def' => ['en' => 'Queue where QC-approved production waits for warehouse stock confirm.', 'bn' => 'QC-পাস রান গুদাম নিশ্চিতকরণের অপেক্ষায়।']],
         ['term' => ['en' => 'Stock confirm', 'bn' => 'Stock confirm'], 'def' => ['en' => 'Final step that adds FG and consumes raw materials per BOM.', 'bn' => 'FG যোগ ও BOM অনুযায়ী কাঁচামাল কাটা।']],
     ],
@@ -75,7 +77,7 @@ return [
         ['term' => ['en' => 'Reserved stock', 'bn' => 'Reserved'], 'def' => ['en' => 'Qty locked by confirmed sales orders — not free for other orders.', 'bn' => 'নিশ্চিত বিক্রয় অর্ডারে আবদ্ধ — অন্য অর্ডারে নয়।']],
         ['term' => ['en' => 'Stock transfer', 'bn' => 'Transfer'], 'def' => ['en' => 'Move qty between warehouses without sale.', 'bn' => 'বিক্রয় ছাড়া গুদামের মধ্যে স্থানান্তর।']],
         ['term' => ['en' => 'Low stock alert', 'bn' => 'Low stock'], 'def' => ['en' => 'Signal to create PO or production before stockout.', 'bn' => 'স্টক শেষ হওয়ার আগে PO/উৎপাদনের সংকেত।']],
-        ['term' => ['en' => 'MRP', 'bn' => 'MRP'], 'def' => ['en' => 'Material Requirements Planning — suggested buys from BOM and demand.', 'bn' => 'BOM ও চাহিদা থেকে কেনার পরামর্শ।']],
+        ['term' => ['en' => 'MRP (planning)', 'bn' => 'MRP (পরিকল্পনা)'], 'def' => ['en' => 'Material Requirements Planning under Inventory — suggested buys from BOM and demand. Not retail maximum price.', 'bn' => 'Inventory-এর Material Requirements Planning — কেনার পরামর্শ। রিটেইল সর্বোচ্চ মূল্য নয়।']],
     ],
     'sales' => [
         ['term' => ['en' => 'Sales order', 'bn' => 'Sales order'], 'def' => ['en' => 'Agent request for FG qty on a delivery date.', 'bn' => 'এজেন্টের FG চাহিদা — ডেলিভারি তারিখসহ।']],

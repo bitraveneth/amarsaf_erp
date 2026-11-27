@@ -50,7 +50,7 @@
             </div>
         </x-admin.form.section>
 
-        <x-admin.form.section title="Lines" description="Each line is a debit or a credit, not both.">
+        <x-admin.form.section title="Lines" description="One side per line — the other side locks. Entering an amount auto-fills the opposite side on an empty line.">
             <div class="erp-table-wrap -mx-5 sm:-mx-6">
                 <table class="erp-table">
                     <thead>
@@ -107,7 +107,7 @@
         lead="A journal is a voucher that moves money between accounts. Debits must equal credits before you can post."
         :steps="[
             ['title' => 'One side per line', 'body' => 'Put an amount in Debit or Credit — not both.'],
-            ['title' => 'At least two lines', 'body' => 'Money leaves one account and arrives in another.'],
+            ['title' => 'Auto-balance', 'body' => 'Type a debit (or credit) and Saf ERP fills the same amount on the opposite side of an empty line.'],
             ['title' => 'Difference = 0.00', 'body' => 'The totals above the buttons show when the entry is balanced.'],
             ['title' => 'Draft or post', 'body' => 'Save draft to keep working. Save & post puts it on ledgers and reports.'],
         ]"
@@ -179,8 +179,152 @@
         }
 
         function amount(input) {
-            const value = parseFloat(input.value);
+            const value = parseFloat(input?.value);
             return Number.isFinite(value) && value > 0 ? value : 0;
+        }
+
+        function formatAmount(value) {
+            return (Math.round(value * 100) / 100).toFixed(2);
+        }
+
+        function clearAutoFillMarker(input) {
+            if (input) {
+                delete input.dataset.journalAutoFilled;
+            }
+        }
+
+        function setAutoFilled(input, value) {
+            input.value = formatAmount(value);
+            input.dataset.journalAutoFilled = '1';
+        }
+
+        function setFieldLocked(input, locked) {
+            if (!input) {
+                return;
+            }
+            input.readOnly = locked;
+            input.tabIndex = locked ? -1 : 0;
+            input.setAttribute('aria-readonly', locked ? 'true' : 'false');
+            input.classList.toggle('cursor-not-allowed', locked);
+            input.classList.toggle('bg-gray-50', locked);
+            input.classList.toggle('text-gray-500', locked);
+            input.classList.toggle('dark:bg-gray-900/60', locked);
+            input.classList.toggle('dark:text-gray-400', locked);
+        }
+
+        /**
+         * LOCAL-PENDING-PUSH: lock opposite amount on each line — keep on next push.
+         * Debit filled → credit locked; credit filled → debit locked; both empty → both open.
+         */
+        function syncLineLocks() {
+            rows().forEach((row) => {
+                const debitInput = row.querySelector('[data-journal-debit-input]');
+                const creditInput = row.querySelector('[data-journal-credit-input]');
+                const hasDebit = amount(debitInput) > 0;
+                const hasCredit = amount(creditInput) > 0;
+
+                if (hasDebit && !hasCredit) {
+                    setFieldLocked(debitInput, false);
+                    setFieldLocked(creditInput, true);
+                } else if (hasCredit && !hasDebit) {
+                    setFieldLocked(creditInput, false);
+                    setFieldLocked(debitInput, true);
+                } else {
+                    setFieldLocked(debitInput, false);
+                    setFieldLocked(creditInput, false);
+                }
+            });
+        }
+
+        function lineTotalsExcluding(skipInput) {
+            let debit = 0;
+            let credit = 0;
+            rows().forEach((row) => {
+                const debitInput = row.querySelector('[data-journal-debit-input]');
+                const creditInput = row.querySelector('[data-journal-credit-input]');
+                if (debitInput !== skipInput) {
+                    debit += amount(debitInput);
+                }
+                if (creditInput !== skipInput) {
+                    credit += amount(creditInput);
+                }
+            });
+            return {
+                debit: Math.round(debit * 100) / 100,
+                credit: Math.round(credit * 100) / 100,
+            };
+        }
+
+        /**
+         * LOCAL-PENDING-PUSH: auto-fill opposite side with the same balancing amount — keep on next push.
+         * Debit entry fills an empty credit line (and vice versa) so two-line vouchers balance by default.
+         */
+        function autoFillOpposite(sourceRow, sourceSide) {
+            const sourceDebit = sourceRow.querySelector('[data-journal-debit-input]');
+            const sourceCredit = sourceRow.querySelector('[data-journal-credit-input]');
+            const sourceAmount = sourceSide === 'debit' ? amount(sourceDebit) : amount(sourceCredit);
+
+            // Clear previous auto-filled fields we still own, then re-apply from current imbalance.
+            rows().forEach((row) => {
+                if (row === sourceRow) {
+                    return;
+                }
+                const debitInput = row.querySelector('[data-journal-debit-input]');
+                const creditInput = row.querySelector('[data-journal-credit-input]');
+                if (debitInput?.dataset.journalAutoFilled === '1') {
+                    debitInput.value = '';
+                    clearAutoFillMarker(debitInput);
+                }
+                if (creditInput?.dataset.journalAutoFilled === '1') {
+                    creditInput.value = '';
+                    clearAutoFillMarker(creditInput);
+                }
+            });
+
+            if (sourceAmount <= 0) {
+                return;
+            }
+
+            const totals = lineTotalsExcluding(null);
+            const needCredit = Math.round((totals.debit - totals.credit) * 100) / 100;
+            const needDebit = Math.round((totals.credit - totals.debit) * 100) / 100;
+
+            if (needCredit > 0.009) {
+                const target = rows().find((row) => {
+                    if (row === sourceRow) {
+                        return false;
+                    }
+                    const debitInput = row.querySelector('[data-journal-debit-input]');
+                    const creditInput = row.querySelector('[data-journal-credit-input]');
+                    return amount(debitInput) === 0 && (amount(creditInput) === 0 || creditInput.dataset.journalAutoFilled === '1');
+                });
+                if (target) {
+                    const creditInput = target.querySelector('[data-journal-credit-input]');
+                    const debitInput = target.querySelector('[data-journal-debit-input]');
+                    debitInput.value = '';
+                    clearAutoFillMarker(debitInput);
+                    setAutoFilled(creditInput, needCredit);
+                }
+                return;
+            }
+
+            if (needDebit > 0.009) {
+                const target = rows().find((row) => {
+                    if (row === sourceRow) {
+                        return false;
+                    }
+                    const debitInput = row.querySelector('[data-journal-debit-input]');
+                    const creditInput = row.querySelector('[data-journal-credit-input]');
+                    return amount(creditInput) === 0 && (amount(debitInput) === 0 || debitInput.dataset.journalAutoFilled === '1');
+                });
+                if (target) {
+                    const debitInput = target.querySelector('[data-journal-debit-input]');
+                    const creditInput = target.querySelector('[data-journal-credit-input]');
+                    creditInput.value = '';
+                    clearAutoFillMarker(creditInput);
+                    setAutoFilled(debitInput, needDebit);
+                }
+            }
         }
 
         function refresh() {
@@ -221,12 +365,27 @@
             }
             const debitInput = row.querySelector('[data-journal-debit-input]');
             const creditInput = row.querySelector('[data-journal-credit-input]');
-            if (event.target === debitInput && amount(debitInput) > 0) {
+
+            // Ignore keystrokes on locked (readonly) fields.
+            if (event.target.readOnly) {
+                return;
+            }
+
+            if (event.target === debitInput) {
+                clearAutoFillMarker(debitInput);
                 creditInput.value = '';
+                clearAutoFillMarker(creditInput);
+                autoFillOpposite(row, 'debit');
             }
-            if (event.target === creditInput && amount(creditInput) > 0) {
+
+            if (event.target === creditInput) {
+                clearAutoFillMarker(creditInput);
                 debitInput.value = '';
+                clearAutoFillMarker(debitInput);
+                autoFillOpposite(row, 'credit');
             }
+
+            syncLineLocks();
             refresh();
         });
 
@@ -237,6 +396,7 @@
             }
             remove.closest('[data-journal-line]').remove();
             reindex();
+            syncLineLocks();
             refresh();
         });
 
@@ -244,6 +404,7 @@
             const html = template.innerHTML.replaceAll('__INDEX__', String(rows().length));
             body.insertAdjacentHTML('beforeend', html);
             reindex();
+            syncLineLocks();
             refresh();
             const account = rows().at(-1).querySelector('[data-journal-account]');
             if (account) {
@@ -265,6 +426,7 @@
         });
 
         reindex();
+        syncLineLocks();
         refresh();
     })();
 </script>

@@ -147,11 +147,14 @@
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div class="sm:col-span-2">
+                {{-- LOCAL-PENDING-PUSH: SKU auto + locked (client: no manual codes) — keep on next push. --}}
                 <x-admin.sku-field
                     :value="old('sku', $product->sku ?? '')"
                     :product-type="old('product_type', $product->product_type ?? 'raw')"
                     label="Material Code (SKU)"
-                    material-hint="RM- · SV- · IH- prefix by type"
+                    :locked="true"
+                    :readonly="(bool) ($product?->exists)"
+                    material-hint="Code is generated automatically. Manual numbering is not allowed."
                 />
             </div>
 

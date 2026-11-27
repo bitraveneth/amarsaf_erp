@@ -318,6 +318,65 @@ class InventoryCostingService
         return round($debits - $credits, 2);
     }
 
+    /**
+     * Company-wide weighted average unit cost for a product (all warehouses).
+     * Falls back to product standard_cost when no stock valuation exists.
+     */
+    public function weightedAverageUnitCost(int $productId): float
+    {
+        $agg = InventoryValuation::query()
+            ->where('product_id', $productId)
+            ->where('quantity_on_hand', '>', 0)
+            ->selectRaw('COALESCE(SUM(quantity_on_hand), 0) as qty, COALESCE(SUM(total_value), 0) as value')
+            ->first();
+
+        $qty = (float) ($agg->qty ?? 0);
+        $value = (float) ($agg->value ?? 0);
+
+        if ($qty > 0.0001) {
+            return round($value / $qty, 4);
+        }
+
+        return $this->fallbackUnitCost($productId);
+    }
+
+    /**
+     * @param  array<int, int>|Collection<int, int>  $productIds
+     * @return array<int, float> product_id => WAC
+     */
+    public function weightedAverageUnitCosts(array|Collection $productIds): array
+    {
+        $ids = collect($productIds)->map(fn ($id) => (int) $id)->filter()->unique()->values();
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        $aggs = InventoryValuation::query()
+            ->whereIn('product_id', $ids)
+            ->where('quantity_on_hand', '>', 0)
+            ->selectRaw('product_id, SUM(quantity_on_hand) as qty, SUM(total_value) as value')
+            ->groupBy('product_id')
+            ->get()
+            ->keyBy('product_id');
+
+        $products = Product::whereIn('id', $ids)->get()->keyBy('id');
+        $result = [];
+
+        foreach ($ids as $id) {
+            $agg = $aggs->get($id);
+            $qty = (float) ($agg->qty ?? 0);
+            $value = (float) ($agg->value ?? 0);
+
+            if ($qty > 0.0001) {
+                $result[$id] = round($value / $qty, 4);
+            } else {
+                $result[$id] = (float) ($products->get($id)?->standard_cost ?? 0);
+            }
+        }
+
+        return $result;
+    }
+
     protected function fallbackUnitCost(int $productId): float
     {
         $product = Product::find($productId);

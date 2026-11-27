@@ -7,14 +7,14 @@
 <div class="bom-form__notice">
     <div class="bom-form__notice-inner">
         <div>
-            <p class="bom-form__notice-title">Setup once â€” use for every production run</p>
+            <p class="bom-form__notice-title">Setup once - use for every production run</p>
             <p class="bom-form__notice-text">
-                A BOM is the recipe (materials per <strong>1 finished unit</strong>). Run quantity is set when you create a production order â€” not here.
+                A BOM is the recipe (materials per <strong>1 finished unit</strong>). Run quantity is set when you create a production order - not here.
             </p>
         </div>
         @unless($isEdit)
             <a href="{{ route('admin.production.create') }}" class="bom-form__notice-link">
-                Go to production â†’
+                Go to production ->
             </a>
         @endunless
     </div>
@@ -25,7 +25,7 @@
         <header class="po-create__card-head">
             <div>
                 <h2 class="po-create__card-title">Recipe setup</h2>
-                <p class="po-create__card-desc">Choose the product, name the recipe, and set active status â€” components are added in the next section.</p>
+                <p class="po-create__card-desc">Choose the product, name the recipe, and set active status - components are added in the next section.</p>
             </div>
             <label class="bom-form__active-toggle">
                 <input type="hidden" name="is_active" :value="isActive ? '1' : '0'">
@@ -49,7 +49,7 @@
                         <select id="product_id" name="product_id" x-model="selectedProductId" required
                                 @change="onProductChange()"
                                 class="po-create__input">
-                            <option value="">Select finished productâ€¦</option>
+                            <option value="">Select finished product...</option>
                             <template x-for="product in products" :key="product.id">
                                 <option :value="String(product.id)" x-text="productLabel(product)"></option>
                             </template>
@@ -60,7 +60,7 @@
                     <div class="po-create__field">
                         <span class="po-create__label">Product</span>
                         <p class="mt-1 text-sm font-semibold text-gray-900 dark:text-white">
-                            {{ $bom->product?->sku ? $bom->product->sku . ' â€“ ' : '' }}{{ $bom->product?->name ?? 'â€”' }}
+                            {{ $bom->product?->sku ? $bom->product->sku . ' - ' : '' }}{{ $bom->product?->name ?? '-' }}
                         </p>
                     </div>
                 @endunless
@@ -79,7 +79,7 @@
                     <input type="text" id="name" name="name" x-model="bomName"
                            :readonly="autoName && !lockProduct"
                            :class="autoName && !lockProduct ? 'po-create__input bg-gray-50 dark:bg-gray-800/60' : 'po-create__input'"
-                           placeholder="Standard Â· SKU">
+                           placeholder="Standard - SKU">
                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" x-show="autoName && !lockProduct" x-cloak>
                         Adds a version suffix if an active recipe already exists.
                     </p>
@@ -89,7 +89,7 @@
                 <div class="po-create__field">
                     <label for="notes" class="po-create__label">Notes</label>
                     <input type="text" id="notes" name="notes" x-model="notes" class="po-create__input"
-                           placeholder="Export version, seasonal variantâ€¦">
+                           placeholder="Export version, seasonal variant...">
                     @error('notes')<p class="po-create__error">{{ $message }}</p>@enderror
                 </div>
 
@@ -140,7 +140,7 @@
 
                     <select id="preview_recipe_id" x-model="previewRecipeId"
                             class="po-create__input bom-form__preview-select mt-3">
-                        <option value="">Start blank â€” no previous recipe</option>
+                        <option value="">Start blank - no previous recipe</option>
                         <template x-for="recipe in recipesForProduct()" :key="recipe.id">
                             <option :value="String(recipe.id)" x-text="recipeOptionLabel(recipe)"></option>
                         </template>
@@ -158,7 +158,7 @@
                             <p class="mt-1 text-sm font-semibold text-gray-900 dark:text-white" x-text="previewRecipe()?.name"></p>
                             <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
                                 <span x-text="previewRecipe()?.items_count"></span> components
-                                Â· updated <span x-text="previewRecipe()?.updated_at"></span>
+                                - updated <span x-text="previewRecipe()?.updated_at"></span>
                             </p>
                         </div>
 
@@ -233,8 +233,16 @@
     <section class="po-create__card po-create__card--lines">
         <header class="po-create__card-head po-create__card-head--border">
             <div>
-                <h2 class="po-create__card-title">Components</h2>
-                <p class="po-create__card-desc">Materials per 1 finished unit â€” UOM and cost come from the product master.</p>
+                <h2 class="po-create__card-title inline-flex items-center gap-2">
+                    Components
+                    <x-admin.help-tip label="What is WAC?">
+                        Unit cost (WAC) is the weighted average cost from stock. It is locked.
+                        If a line shows no cost, that material has no stock average yet and no standard cost - receive it on a GRN/PO, or set standard cost on the material.
+                    </x-admin.help-tip>
+                </h2>
+                <p class="po-create__card-desc">
+                    Materials per 1 finished unit. Cost is filled from weighted average stock cost (locked).
+                </p>
             </div>
             <span class="po-create__badge" x-text="`${rows.length} line${rows.length === 1 ? '' : 's'}`"></span>
         </header>
@@ -243,13 +251,13 @@
             <div class="bom-form__search-field">
                 <label for="material_search" class="po-create__label">Search materials</label>
                 <input type="search" id="material_search" x-model="materialSearch"
-                       class="po-create__input mt-1" placeholder="SKU or nameâ€¦">
+                       class="po-create__input mt-1" placeholder="SKU or name...">
             </div>
         </div>
 
         <div class="border-b border-amber-100 bg-amber-50/70 px-5 py-2.5 text-sm text-amber-900 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-100 sm:px-6"
              x-show="duplicateComponentIds().length > 0" x-cloak>
-            Duplicate material on multiple lines â€” consider merging quantities.
+            Duplicate material on multiple lines - consider merging quantities.
         </div>
 
         <div class="po-create__table-scroll">
@@ -269,7 +277,7 @@
                         <th class="col-desc">Material</th>
                         <th class="col-qty">Qty / unit</th>
                         <th class="col-uom">UOM</th>
-                        <th class="col-price">Unit cost</th>
+                        <th class="col-price">Unit cost (WAC)</th>
                         <th class="col-total">Line cost</th>
                         <th class="col-act"></th>
                     </tr>
@@ -297,7 +305,7 @@
                                         class="po-create__input po-create__input--table po-create__input--cell"
                                         x-model="row.component_product_id"
                                         @change="onComponentChange(row); row.pickMaterial = false">
-                                    <option value="">Select materialâ€¦</option>
+                                    <option value="">Select material...</option>
                                     <template x-for="material in selectMaterialsForRow(row)" :key="`${row.key}-${material.id}`">
                                         <option :value="String(material.id)" x-text="materialLabel(material)"></option>
                                     </template>
@@ -312,16 +320,22 @@
                                        placeholder="1">
                             </td>
                             <td class="col-uom">
-                                <span class="inline-flex min-h-[2.5rem] items-center px-1 text-sm font-medium capitalize text-gray-700 dark:text-gray-300" x-text="row.unit || 'â€”'"></span>
+                                <span class="inline-flex min-h-[2.5rem] items-center px-1 text-sm font-medium capitalize text-gray-700 dark:text-gray-300" x-text="row.unit || '-'"></span>
                                 <input type="hidden" :name="`items[${index}][unit]`" :value="row.unit">
                             </td>
+                            {{-- LOCAL-PENDING-PUSH: unit cost locked to WAC — keep on next push. --}}
                             <td class="col-price">
                                 <div class="po-create__price-cell">
                                     <input type="text" inputmode="decimal"
-                                           class="po-create__input po-create__input--cell po-create__input--num po-create__input--price"
+                                           class="po-create__input po-create__input--cell po-create__input--num po-create__input--price cursor-not-allowed bg-gray-50 opacity-95 dark:bg-gray-800/50"
                                            x-model="row.unit_cost"
                                            :name="`items[${index}][unit_cost]`"
-                                           placeholder="0.00">
+                                           readonly
+                                           tabindex="-1"
+                                           placeholder="No cost yet"
+                                           :title="(!row.unit_cost || row.unit_cost === '' || Number(row.unit_cost) === 0)
+                                               ? 'No WAC yet - receive stock with a cost, or set standard cost on the material'
+                                               : 'Weighted average cost from stock (locked)'">
                                     <span class="po-create__currency-hint">{{ $currencyCode }}</span>
                                 </div>
                             </td>
@@ -352,33 +366,21 @@
         @error('items.*')<p class="po-create__error px-5 py-2">{{ $message }}</p>@enderror
 
         <div class="bom-form__summary-foot">
-            <div class="bom-form__summary-layout">
-                <div class="bom-form__cost-override">
-                    <label for="material_unit_cost" class="po-create__label">Override material cost ({{ $currencyCode }})</label>
-                    <input type="text" inputmode="decimal" id="material_unit_cost" name="material_unit_cost"
-                           x-model="materialUnitCost" class="po-create__input mt-1" placeholder="Leave blank to use line estimate">
-                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Optional â€” replaces the sum of component lines.</p>
-                </div>
-
-                <footer class="po-create__summary !border-0 !bg-transparent !p-0">
-                    <dl class="po-create__summary-list">
-                        <div class="po-create__summary-row">
-                            <dt>Components filled</dt>
-                            <dd><span x-text="filledLineCount()"></span> of <span x-text="rows.length"></span></dd>
-                        </div>
-                        <div class="po-create__summary-row">
-                            <dt>Estimated from lines</dt>
-                            <dd>{{ $currencyCode }} <span x-text="formatMoney(estimatedCost())"></span></dd>
-                        </div>
-                        <div class="po-create__summary-row po-create__summary-row--total">
-                            <dt>Material cost / unit</dt>
-                            <dd>{{ $currencyCode }} <span x-text="formatMoney(effectiveCost())"></span></dd>
-                        </div>
-                    </dl>
-                </footer>
-            </div>
+            {{-- LOCAL-PENDING-PUSH: no cost override; WAC only - keep on next push. --}}
+            <footer class="po-create__summary !border-0 !bg-transparent !p-0">
+                <dl class="po-create__summary-list">
+                    <div class="po-create__summary-row">
+                        <dt>Components filled</dt>
+                        <dd><span x-text="filledLineCount()"></span> of <span x-text="rows.length"></span></dd>
+                    </div>
+                    <div class="po-create__summary-row po-create__summary-row--total">
+                        <dt>Material cost / unit</dt>
+                        <dd>{{ $currencyCode }} <span x-text="formatMoney(effectiveCost())"></span></dd>
+                    </div>
+                </dl>
+            </footer>
             <p class="bom-form__summary-note">
-                Totals above are per 1 finished unit. When you run production, enter quantity on the production order â€” materials scale automatically.
+                Per 1 finished unit. Blank WAC means no stock cost yet - set standard cost or receive the material first.
             </p>
         </div>
     </section>

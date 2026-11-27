@@ -43,7 +43,7 @@ export function registerBomForm(Alpine) {
         componentLabelFromItem(item) {
             const sku = (item.component_sku || '').trim();
             const name = (item.component_name || '').trim();
-            if (sku && name) return `${sku} – ${name}`;
+            if (sku && name) return `${sku} - ${name}`;
             if (name) return name;
             if (sku) return sku;
 
@@ -56,17 +56,17 @@ export function registerBomForm(Alpine) {
             const material = this.materialMap()[String(row.component_product_id)];
             if (material) return this.materialLabel(material);
 
-            return row.component_product_id ? `Product #${row.component_product_id}` : 'Select material…';
+            return row.component_product_id ? `Product #${row.component_product_id}` : 'Select material...';
         },
         productLabel(product) {
             const sku = (product.sku || '').trim();
             const name = (product.name || '').trim();
-            return sku ? `${sku} – ${name}` : name;
+            return sku ? `${sku} - ${name}` : name;
         },
         materialLabel(material) {
             const sku = (material.sku || '').trim();
             const name = (material.name || '').trim();
-            return sku ? `${sku} – ${name}` : name;
+            return sku ? `${sku} - ${name}` : name;
         },
         materialMap() {
             return Object.fromEntries(this.materials.map((m) => [String(m.id), m]));
@@ -104,7 +104,7 @@ export function registerBomForm(Alpine) {
                 const lineCost = Number.isNaN(cost) ? 0 : qty * cost;
                 const unit = item.unit || material?.uom || '';
                 const formatQty = (value) => Number(value).toLocaleString(undefined, { maximumFractionDigits: 4 });
-                const fallbackName = [item.component_sku, item.component_name].filter(Boolean).join(' – ')
+                const fallbackName = [item.component_sku, item.component_name].filter(Boolean).join(' - ')
                     || item.component_name
                     || 'Material';
 
@@ -329,23 +329,29 @@ export function registerBomForm(Alpine) {
                 }
             });
 
-            if (template.material_unit_cost !== null
-                && template.material_unit_cost !== undefined
-                && template.material_unit_cost !== '') {
-                this.materialUnitCost = template.material_unit_cost;
-            }
+            // Cost always from WAC - never copy a manual override.
+            this.materialUnitCost = '';
+        },
+        /** Weighted average (or standard_cost fallback) from materials payload. */
+        wacForMaterial(material) {
+            if (!material) return '';
+            const avg = parseFloat(material.avg_unit_cost);
+            if (!Number.isNaN(avg) && avg > 0) return avg;
+            const std = parseFloat(material.standard_cost);
+            if (!Number.isNaN(std) && std > 0) return std;
+            return '';
         },
         onComponentChange(row) {
             const material = this.materialMap()[String(row.component_product_id)];
             if (!material) {
                 if (!row.unit) row.unit = '';
+                row.unit_cost = '';
                 return;
             }
             row.unit = material.uom || 'piece';
             row.component_label = this.materialLabel(material);
-            if (row.unit_cost === '' && material.standard_cost !== null && material.standard_cost !== undefined) {
-                row.unit_cost = material.standard_cost;
-            }
+            // LOCAL-PENDING-PUSH: always lock to WAC - keep on next push.
+            row.unit_cost = this.wacForMaterial(material);
         },
         duplicateComponentIds() {
             const seen = new Set();
@@ -369,8 +375,6 @@ export function registerBomForm(Alpine) {
             return this.rows.reduce((sum, row) => sum + this.lineCost(row), 0);
         },
         effectiveCost() {
-            const override = parseFloat(this.materialUnitCost);
-            if (!Number.isNaN(override) && this.materialUnitCost !== '') return override;
             return this.estimatedCost();
         },
         formatMoney(value) {
@@ -383,6 +387,7 @@ export function registerBomForm(Alpine) {
             if (this.rows.length > 1) this.rows.splice(index, 1);
         },
         init() {
+            this.materialUnitCost = '';
             this.rows.forEach((row) => {
                 if (row.component_product_id) {
                     if (!row.component_label) {
@@ -392,9 +397,8 @@ export function registerBomForm(Alpine) {
                         }
                     }
                     row.pickMaterial = false;
-                    if (!row.unit) {
-                        this.onComponentChange(row);
-                    }
+                    // Always refresh unit cost from live WAC.
+                    this.onComponentChange(row);
                 } else {
                     row.pickMaterial = true;
                 }

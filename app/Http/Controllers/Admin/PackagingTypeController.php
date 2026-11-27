@@ -54,7 +54,7 @@ class PackagingTypeController extends Controller
         ];
 
         if (! $packagingType->is_system) {
-            $rules['code'] = 'required|string|max:32|unique:packaging_types,code,' . $packagingType->id . '|regex:/^[A-Z0-9-]+$/i';
+            // LOCAL-PENDING-PUSH: code locked after create — keep on next push.
             $rules['name'] = 'required|string|max:255|unique:packaging_types,name,' . $packagingType->id;
         }
 
@@ -63,7 +63,7 @@ class PackagingTypeController extends Controller
         if ($packagingType->is_system) {
             unset($data['name'], $data['code']);
         } else {
-            $data['code'] = Str::upper($data['code']);
+            unset($data['code']); // never change code after create
         }
 
         $packagingType->update($data);
@@ -75,21 +75,50 @@ class PackagingTypeController extends Controller
 
     public function store(Request $request)
     {
+        // LOCAL-PENDING-PUSH: auto packaging code; ignore client code — keep on next push.
         $data = $request->validate([
-            'code' => 'required|string|max:32|unique:packaging_types,code|regex:/^[A-Z0-9-]+$/i',
+            'code' => 'nullable|string|max:32', // display-only; overwritten below
             'name' => 'required|string|max:255|unique:packaging_types,name',
             'unit' => 'nullable|string|max:50',
             'description' => 'nullable|string',
         ]);
 
-        PackagingType::create(array_merge($data, [
-            'code' => Str::upper($data['code']),
+        PackagingType::create([
+            'code' => $this->autoCodeFromName($data['name']),
+            'name' => $data['name'],
+            'unit' => $data['unit'] ?? null,
+            'description' => $data['description'] ?? null,
             'is_system' => false,
-        ]));
+        ]);
 
         return redirect()
             ->to(route('admin.packaging.index') . '#packaging-types')
             ->with('status', 'Packaging type added.');
+    }
+
+    /**
+     * Derive a unique packaging code from the display name.
+     */
+    protected function autoCodeFromName(string $name): string
+    {
+        $base = Str::upper(Str::slug($name, '-'));
+        $base = preg_replace('/[^A-Z0-9-]+/', '', $base) ?: 'PKG';
+        $base = trim($base, '-');
+        $base = Str::limit($base, 28, '') ?: 'PKG';
+
+        if (! PackagingType::where('code', $base)->exists()) {
+            return $base;
+        }
+
+        for ($i = 2; $i <= 99; $i++) {
+            $candidate = Str::limit($base, 26, '') . '-' . $i;
+
+            if (! PackagingType::where('code', $candidate)->exists()) {
+                return $candidate;
+            }
+        }
+
+        return $base . '-' . Str::upper(Str::random(4));
     }
 
     public function destroy(PackagingType $packagingType)

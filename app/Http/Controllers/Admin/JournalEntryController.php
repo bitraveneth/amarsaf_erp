@@ -68,9 +68,11 @@ class JournalEntryController extends Controller
             return back()->withInput()->withErrors(['journal' => $e->getMessage()]);
         }
 
+        // LOCAL-PENDING-PUSH: after post, offer PDF voucher on show — keep on next push.
         return redirect()
             ->route('admin.journals.show', $journal)
-            ->with('status', $journal->status === 'posted' ? 'Journal posted.' : 'Draft journal saved.');
+            ->with('status', $journal->status === 'posted' ? 'Journal posted.' : 'Draft journal saved.')
+            ->with('offer_journal_pdf', $journal->status === 'posted');
     }
 
     public function show(JournalEntry $journal)
@@ -114,9 +116,11 @@ class JournalEntryController extends Controller
             return back()->withInput()->withErrors(['journal' => $e->getMessage()]);
         }
 
+        // LOCAL-PENDING-PUSH: after post, offer PDF voucher on show — keep on next push.
         return redirect()
             ->route('admin.journals.show', $journal)
-            ->with('status', $journal->status === 'posted' ? 'Journal posted.' : 'Draft journal updated.');
+            ->with('status', $journal->status === 'posted' ? 'Journal posted.' : 'Draft journal updated.')
+            ->with('offer_journal_pdf', $journal->status === 'posted');
     }
 
     public function post(JournalEntry $journal)
@@ -127,7 +131,10 @@ class JournalEntryController extends Controller
             return back()->withErrors(['journal' => $e->getMessage()]);
         }
 
-        return redirect()->route('admin.journals.show', $journal)->with('status', 'Journal posted.');
+        return redirect()
+            ->route('admin.journals.show', $journal)
+            ->with('status', 'Journal posted.')
+            ->with('offer_journal_pdf', true);
     }
 
     public function pdf(JournalEntry $journal)

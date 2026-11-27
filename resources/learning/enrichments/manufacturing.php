@@ -37,7 +37,8 @@ return [
             'path' => '/admin/boms/create',
             'form' => [
                 ['field' => 'Finished product', 'required' => true, 'example' => 'SAF-500ML-CTN', 'hint' => ['en' => 'Output SKU', 'bn' => 'আউটপুট SKU']],
-                ['field' => 'Material lines', 'required' => true, 'example' => '12 bottles + 12 caps + 1 carton', 'hint' => ['en' => 'Qty per 1 FG unit', 'bn' => 'প্রতি ১ তৈরি ইউনিট']],
+                ['field' => 'Material lines', 'required' => true, 'example' => '12 bottles + 12 caps + 1 carton', 'hint' => ['en' => 'Qty per 1 FG unit only', 'bn' => 'শুধু প্রতি ১ তৈরি ইউনিট পরিমাণ']],
+                ['field' => 'Unit cost (WAC)', 'required' => false, 'example' => 'Locked', 'hint' => ['en' => 'From stock weighted average — not typed', 'bn' => 'স্টক WAC থেকে — টাইপ নয়']],
                 ['field' => 'Active', 'required' => true, 'example' => 'On', 'hint' => ['en' => 'Inactive BOM = no consumption', 'bn' => 'নিষ্ক্রিয় = কাঁচামাল কাটে না']],
             ],
         ],
@@ -45,8 +46,8 @@ return [
             'type' => 'example_card',
             'title' => ['en' => '1 carton BOM example', 'bn' => '১ কার্টন BOM'],
             'body' => [
-                'en' => 'Per **SAF-500ML-CTN**: 12× RM-PET-500 bottles, 12× caps, 1× carton, 6L water. Total material cost ≈ ৳42 per carton when standard costs are set.',
-                'bn' => 'প্রতি **SAF-500ML-CTN**: ১২ বোতল, ১২ ক্যাপ, ১ কার্টন, ৬L পানি। মোট ≈ ৳৪২/কার্টন।',
+                'en' => 'Per **SAF-500ML-CTN**: 12× bottles, 12× caps, 1× carton, 6L water. Line costs come from **WAC** (or standard cost if no stock valuation yet). Blank WAC means receive the material or set standard cost first.',
+                'bn' => 'প্রতি **SAF-500ML-CTN**: ১২ বোতল, ১২ ক্যাপ, ১ কার্টন, ৬L পানি। লাইন কস্ট **WAC** (বা স্ট্যান্ডার্ড কস্ট)। খালি WAC হলে আগে GRN বা স্ট্যান্ডার্ড কস্ট দিন।',
             ],
         ],
     ],

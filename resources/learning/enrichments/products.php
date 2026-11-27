@@ -28,18 +28,18 @@ return [
             'form' => [
                 ['field' => 'Material name', 'required' => true, 'example' => 'PET Bottle 500ml', 'hint' => ['en' => 'Warehouse recognises this name', 'bn' => 'গুদামের চেনা নাম']],
                 ['field' => 'Type: Raw / Service', 'required' => true, 'example' => 'Raw', 'hint' => ['en' => 'Raw = physical stock qty', 'bn' => 'Raw = স্টক পরিমাণ']],
-                ['field' => 'SKU', 'required' => true, 'example' => 'RM-PET-500', 'hint' => ['en' => 'Unique on PO and BOM', 'bn' => 'PO ও BOM-এ অনন্য']],
+                ['field' => 'SKU', 'required' => true, 'example' => 'RM-PET-500', 'hint' => ['en' => 'Auto-generated and locked', 'bn' => 'স্বয়ং তৈরি ও লক']],
                 ['field' => 'UOM', 'required' => false, 'example' => 'piece', 'hint' => ['en' => 'piece, liter, kg', 'bn' => 'piece, liter, kg']],
-                ['field' => 'Standard cost', 'required' => false, 'example' => '3.50', 'hint' => ['en' => 'BOM costing default', 'bn' => 'BOM খরচ']],
+                ['field' => 'Standard cost', 'required' => false, 'example' => '3.50', 'hint' => ['en' => 'Fallback when no stock WAC yet', 'bn' => 'WAC না থাকলে ফলব্যাক']],
             ],
         ],
         [
             'type' => 'clicks',
             'title' => ['en' => 'Click-by-click', 'bn' => 'ধাপে ধাপে ক্লিক'],
             'items' => [
-                ['en' => 'Sidebar → **Control** → **Products** → **Materials (raw/service)**.', 'bn' => 'সাইডবার → **Control** → **Products** → **Materials**।'],
+                ['en' => 'Sidebar → **Master data** → **Materials**.', 'bn' => 'সাইডবার → **Master data** → **Materials**।'],
                 ['en' => 'Click **Add material** (top right).', 'bn' => '**Add material** ক্লিক করুন।'],
-                ['en' => 'Fill name, type **Raw**, SKU **RM-PET-500**, UOM **piece**, cost **3.50**.', 'bn' => 'নাম, টাইপ **Raw**, SKU, UOM, খরচ পূরণ করুন।'],
+                ['en' => 'Fill name, type **Raw**, UOM **piece**, standard cost **3.50**. Leave SKU as auto.', 'bn' => 'নাম, টাইপ **Raw**, UOM, স্ট্যান্ডার্ড কস্ট। SKU স্বয়ং রাখুন।'],
                 ['en' => 'Leave **Active** on → **Save**. Material appears in PO and BOM pickers.', 'bn' => '**Active** চালু → **Save**। PO ও BOM-এ দেখা যাবে।'],
             ],
         ],
@@ -48,12 +48,12 @@ return [
         [
             'type' => 'screen',
             'title' => ['en' => 'Add product form', 'bn' => 'পণ্য ফর্ম'],
-            'menu' => ['en' => 'Control → Products → Add product', 'bn' => 'Control → Products → Add product'],
+            'menu' => ['en' => 'Master data → Products → Add product', 'bn' => 'Master data → Products → Add product'],
             'path' => '/admin/products/create',
             'form' => [
                 ['field' => 'Product name', 'required' => true, 'example' => 'SAF 500ml Carton 12x', 'hint' => ['en' => 'Shown on sales orders', 'bn' => 'বিক্রয় অর্ডারে দেখায়']],
-                ['field' => 'SKU', 'required' => true, 'example' => 'SAF-500ML-CTN', 'hint' => ['en' => 'Never duplicate', 'bn' => 'দুবার নয়']],
-                ['field' => 'Base price', 'required' => true, 'example' => '450', 'hint' => ['en' => 'Net before VAT', 'bn' => 'VAT-আগে নেট']],
+                ['field' => 'SKU', 'required' => true, 'example' => 'SAF-500ML-CTN', 'hint' => ['en' => 'Auto from size/packaging — locked', 'bn' => 'সাইজ/প্যাকেজিং থেকে স্বয়ং — লক']],
+                ['field' => 'MRP', 'required' => false, 'example' => '500', 'hint' => ['en' => 'Maximum retail price', 'bn' => 'সর্বোচ্চ খুচরা মূল্য']],
                 ['field' => 'Tax class', 'required' => true, 'example' => 'VAT 15%', 'hint' => ['en' => 'Wrong class = wrong NBR figures', 'bn' => 'ভুল ক্লাস = ভুল VAT']],
             ],
         ],

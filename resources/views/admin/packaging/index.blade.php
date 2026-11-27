@@ -88,24 +88,41 @@
                     Cancel
                 </button>
             </div>
+            {{-- LOCAL-PENDING-PUSH: packaging code auto + locked — keep on next push. --}}
             <form x-ref="addForm" action="{{ route('admin.packaging.store') }}" method="POST"
                   class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
                 @csrf
-                <div class="lg:col-span-2">
-                    <label for="code" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                        Code <span class="text-error-500">*</span>
-                    </label>
-                    <input type="text" id="code" name="code" value="{{ old('code') }}" required
-                           placeholder="e.g. CTN-48-500ML"
-                           class="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 font-mono text-sm uppercase text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
-                </div>
-                <div class="lg:col-span-3">
-                    <label for="name" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                        Name <span class="text-error-500">*</span>
-                    </label>
-                    <input type="text" id="name" name="name" value="{{ old('name') }}" required
-                           placeholder="e.g. Carton 48 x 500ml"
-                           class="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                <div class="contents"
+                     x-data="{
+                        name: @js(old('name', '')),
+                        code: @js(old('code', '')),
+                        syncCode() {
+                            const slug = String(this.name || '')
+                                .toUpperCase()
+                                .trim()
+                                .replace(/[\s_]+/g, '-')
+                                .replace(/[^A-Z0-9-]+/g, '')
+                                .replace(/-+/g, '-')
+                                .replace(/^-|-$/g, '')
+                                .slice(0, 28);
+                            this.code = slug || 'PKG';
+                        }
+                     }">
+                    <div class="lg:col-span-2">
+                        <label for="code" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Code</label>
+                        <input type="text" id="code" name="code" x-model="code" readonly
+                               placeholder="Auto-generated"
+                               class="w-full cursor-not-allowed rounded-lg border border-gray-300 bg-gray-50 px-3.5 py-2.5 font-mono text-sm uppercase text-gray-900 opacity-95 dark:border-gray-700 dark:bg-gray-800/50 dark:text-white">
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Generated from name. Manual numbering is not allowed.</p>
+                    </div>
+                    <div class="lg:col-span-3">
+                        <label for="name" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                            Name <span class="text-error-500">*</span>
+                        </label>
+                        <input type="text" id="name" name="name" x-model="name" @input="syncCode()" required
+                               placeholder="e.g. Carton 48 x 500ml"
+                               class="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                    </div>
                 </div>
                 <div class="lg:col-span-2">
                     <label for="unit" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Unit</label>
@@ -234,8 +251,9 @@
                                     @else
                                         <div class="lg:col-span-2">
                                             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Code</label>
-                                            <input type="text" name="code" value="{{ old('code', $type->code) }}" required
-                                                   class="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 font-mono text-sm uppercase text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                                            <input type="text" value="{{ $type->code }}" readonly
+                                                   class="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-100 px-3.5 py-2.5 font-mono text-sm uppercase text-gray-600 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-400">
+                                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Fixed after creation.</p>
                                         </div>
                                         <div class="lg:col-span-3">
                                             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Name</label>

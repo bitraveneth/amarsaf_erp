@@ -11,14 +11,14 @@ return [
         'path' => '/admin/products',
         'highlights' => [
             ['label' => ['en' => 'Add product', 'bn' => 'Add product'], 'desc' => ['en' => 'Top-right button to create a new sellable SKU.', 'bn' => 'নতুন বিক্রয়যোগ্য SKU তৈরি।']],
+            ['label' => ['en' => 'MRP column', 'bn' => 'MRP কলাম'], 'desc' => ['en' => 'Click MRP or Set MRP to enter maximum retail price on the list.', 'bn' => 'তালিকায় MRP / Set MRP ক্লিক করে সর্বোচ্চ খুচরা মূল্য দিন।']],
             ['label' => ['en' => 'Search / filter', 'bn' => 'খুঁজুন / ফিল্টার'], 'desc' => ['en' => 'Find products by name or SKU.', 'bn' => 'নাম বা SKU দিয়ে খুঁজুন।']],
-            ['label' => ['en' => 'Active toggle', 'bn' => 'Active'], 'desc' => ['en' => 'Inactive products cannot be sold.', 'bn' => 'নিষ্ক্রিয় পণ্য বিক্রি হয় না।']],
         ],
         'table' => [
             ['col' => 'SKU', 'sample' => 'SAF-500ML-CTN'],
             ['col' => 'Name', 'sample' => '500ml Water Carton'],
-            ['col' => 'Base price', 'sample' => '৳450'],
-            ['col' => 'Tax class', 'sample' => 'VAT 15%'],
+            ['col' => 'MRP', 'sample' => '৳500'],
+            ['col' => 'Trade price', 'sample' => '৳450'],
         ],
     ],
     '/admin/products/create' => [
@@ -27,10 +27,10 @@ return [
         'path' => '/admin/products/create',
         'form' => [
             ['field' => 'Product name', 'required' => true, 'example' => 'SAF 500ml Carton 12x', 'hint' => ['en' => 'Name agents recognise on orders.', 'bn' => 'অর্ডারে এজেন্ট যে নাম দেখে।']],
-            ['field' => 'SKU / code', 'required' => true, 'example' => 'SAF-500ML-CTN', 'hint' => ['en' => 'Unique — never duplicate.', 'bn' => 'অনন্য — দুবার নয়।']],
-            ['field' => 'Base price', 'required' => true, 'example' => '450.00', 'hint' => ['en' => 'Net excl. VAT unless price list overrides.', 'bn' => 'নেট VAT বাদে।']],
+            ['field' => 'SKU / code', 'required' => true, 'example' => 'SAF-500ML-CTN', 'hint' => ['en' => 'Auto-generated from size/packaging — locked, not typed.', 'bn' => 'সাইজ/প্যাকেজিং থেকে স্বয়ং — লক, টাইপ নয়।']],
+            ['field' => 'MRP', 'required' => false, 'example' => '500.00', 'hint' => ['en' => 'Maximum retail price for this SKU.', 'bn' => 'এই SKU-র সর্বোচ্চ খুচরা মূল্য।']],
             ['field' => 'Tax class', 'required' => true, 'example' => 'Standard 15%', 'hint' => ['en' => 'Controls VAT on invoices.', 'bn' => 'ইনভয়েসে VAT নিয়ন্ত্রণ।']],
-            ['field' => 'UOM', 'required' => false, 'example' => 'carton', 'hint' => ['en' => 'How you sell (carton, piece).', 'bn' => 'বিক্রয় ইউনিট।']],
+            ['field' => 'UOM / packaging', 'required' => false, 'example' => 'carton', 'hint' => ['en' => 'How you sell; also drives auto SKU.', 'bn' => 'বিক্রয় ইউনিট; SKU তৈরিও করে।']],
         ],
     ],
     '/admin/materials/create' => [
@@ -40,8 +40,8 @@ return [
         'form' => [
             ['field' => 'Material name', 'required' => true, 'example' => 'PET Bottle 500ml', 'hint' => ['en' => 'What warehouse staff call it.', 'bn' => 'গুদাম স্টাফের নাম।']],
             ['field' => 'Material type', 'required' => true, 'example' => 'Raw', 'hint' => ['en' => 'Raw = stock. Service = no qty.', 'bn' => 'Raw = স্টক। Service = পরিমাণ নয়।']],
-            ['field' => 'SKU', 'required' => true, 'example' => 'RM-PET-500', 'hint' => ['en' => 'Used on PO and BOM.', 'bn' => 'PO ও BOM-এ ব্যবহার।']],
-            ['field' => 'Standard cost', 'required' => false, 'example' => '3.50', 'hint' => ['en' => 'Default for BOM costing.', 'bn' => 'BOM খরচের ডিফল্ট।']],
+            ['field' => 'SKU', 'required' => true, 'example' => 'RM-PET-500', 'hint' => ['en' => 'Auto-generated and locked — used on PO and BOM.', 'bn' => 'স্বয়ং ও লক — PO ও BOM-এ।']],
+            ['field' => 'Standard cost', 'required' => false, 'example' => '3.50', 'hint' => ['en' => 'Fallback when no stock WAC yet.', 'bn' => 'স্টক WAC না থাকলে ফলব্যাক।']],
         ],
     ],
     '/admin/purchase-orders/create' => [
@@ -145,15 +145,16 @@ return [
         'path' => '/admin/boms/create',
         'form' => [
             ['field' => 'Finished product', 'required' => true, 'example' => 'SAF-500ML-CTN', 'hint' => ['en' => 'Output SKU', 'bn' => 'আউটপুট']],
-            ['field' => 'Material lines + qty', 'required' => true, 'example' => 'Per 1 unit', 'hint' => ['en' => 'Recipe components', 'bn' => 'রেসিপি']],
+            ['field' => 'Material lines + qty', 'required' => true, 'example' => 'Per 1 unit', 'hint' => ['en' => 'Recipe components — enter quantities only', 'bn' => 'রেসিপি — শুধু পরিমাণ']],
+            ['field' => 'Unit cost (WAC)', 'required' => false, 'example' => 'Locked', 'hint' => ['en' => 'Filled from weighted average stock cost — not editable.', 'bn' => 'স্টক WAC থেকে — সম্পাদনযোগ্য নয়।']],
         ],
     ],
     '/admin/agents/create' => [
-        'title' => ['en' => 'Add agent', 'bn' => 'এজেন্ট যোগ'],
-        'menu' => ['en' => 'Sales → Agents → Create', 'bn' => 'Sales → Agents → Create'],
+        'title' => ['en' => 'Add agent (distributor)', 'bn' => 'এজেন্ট (ডিস্ট্রিবিউটর) যোগ'],
+        'menu' => ['en' => 'Master data → Agents → Create', 'bn' => 'Master data → Agents → Create'],
         'path' => '/admin/agents/create',
         'form' => [
-            ['field' => 'Agent name', 'required' => true, 'example' => 'Dhaka Distributor', 'hint' => ['en' => 'Legal/trade name', 'bn' => 'নাম']],
+            ['field' => 'Agent name', 'required' => true, 'example' => 'Dhaka Distributor', 'hint' => ['en' => 'Distributor / sales client name', 'bn' => 'ডিস্ট্রিবিউটর/বিক্রয় ক্লায়েন্ট']],
             ['field' => 'Zone', 'required' => true, 'example' => 'Dhaka North', 'hint' => ['en' => 'For routes and pricing', 'bn' => 'রুট ও মূল্য']],
             ['field' => 'Credit limit', 'required' => false, 'example' => '৳500,000', 'hint' => ['en' => 'Max outstanding AR', 'bn' => 'সর্বোচ্চ বকেয়া']],
         ],

@@ -666,8 +666,9 @@ class ReportController extends Controller
                 // Fallback: estimate from BOM + component standard_cost / BOM unit_cost
                 $bom = $boms->get($productId);
                 if ($bom && $bom->items->isNotEmpty()) {
-                    if ($bom->material_unit_cost !== null && $bom->material_unit_cost > 0) {
-                        $unitCost  = (float) $bom->material_unit_cost;
+                    $computedBomCost = $bom->computedMaterialUnitCost();
+                    if ($computedBomCost !== null && $computedBomCost > 0) {
+                        $unitCost  = (float) $computedBomCost;
                         $totalCost = $unitCost * (float) $quantity;
                     } else {
                         $accumulator = 0.0;

@@ -20,7 +20,7 @@ return [
         'duration_min' => 10,
         'outcomes' => [
             ['en' => 'Separate materials from sellable products', 'bn' => 'কাঁচামাল ও বিক্রয়যোগ্য পণ্য আলাদা করুন'],
-            ['en' => 'Set SKUs, tax class, packaging, and material categories', 'bn' => 'SKU, ট্যাক্স ক্লাস, প্যাকেজিং ও ম্যাটেরিয়াল ক্যাটাগরি সেট করুন'],
+            ['en' => 'Use auto-locked SKUs; set tax class, packaging, categories, and MRP', 'bn' => 'স্বয়ং-লক SKU; ট্যাক্স ক্লাস, প্যাকেজিং, ক্যাটাগরি ও MRP সেট করুন'],
         ],
     ],
     'agents' => [
@@ -28,7 +28,7 @@ return [
         'level' => ['en' => 'Beginner', 'bn' => 'প্রাথমিক'],
         'duration_min' => 10,
         'outcomes' => [
-            ['en' => 'Register agents with zones and credit limits', 'bn' => 'জোন ও ক্রেডিট লিমিটসহ এজেন্ট নিবন্ধন'],
+            ['en' => 'Register distributors as Agents with zones and credit limits', 'bn' => 'ডিস্ট্রিবিউটরকে এজেন্ট হিসেবে জোন ও ক্রেডিটসহ নিবন্ধন'],
             ['en' => 'Apply price lists and commission rules', 'bn' => 'প্রাইস লিস্ট ও কমিশন নিয়ম প্রয়োগ'],
         ],
     ],
@@ -64,7 +64,7 @@ return [
         'level' => ['en' => 'Intermediate', 'bn' => 'মধ্যম'],
         'duration_min' => 20,
         'outcomes' => [
-            ['en' => 'Build BOMs and run production batches', 'bn' => 'BOM তৈরি ও উৎপাদন ব্যাচ চালান'],
+            ['en' => 'Build BOMs with qty lines; costs come from locked WAC', 'bn' => 'BOM পরিমাণ লাইন; খরচ লকড WAC থেকে'],
             ['en' => 'Complete QC and stock confirmation', 'bn' => 'QC ও স্টক নিশ্চিতকরণ সম্পন্ন করুন'],
         ],
     ],
