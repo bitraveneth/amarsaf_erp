@@ -31,7 +31,7 @@ Client-driven master-data and costing rules, COA opening balances, journal UX po
 
 ### Notes for deploy
 
-- Branch: `v4.1`. Set `APP_VERSION=4.2.0`. See [`docs/v4-demo-deploy.md`](docs/v4-demo-deploy.md).
+- Branch: `v4.2`. Set `APP_VERSION=4.2.0`. See [`docs/v4-demo-deploy.md`](docs/v4-demo-deploy.md).
 - No new migrations required for these features if prior 4.1 schema is present.
 - After pull: `npm run build` (BOM form JS) then usual heal checklist on demo.
 
