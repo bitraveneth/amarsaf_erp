@@ -867,6 +867,22 @@ span.flatpickr-weekday,
 .flatpickr-calendar.hasTime .flatpickr-time {
   border: transparent !important;
 }
+
+.po-receive-flatpickr.flatpickr-calendar {
+  @apply !mt-3 !rounded-2xl !border-gray-200 !p-4 shadow-theme-lg dark:!border-white/10;
+}
+.po-receive-flatpickr .flatpickr-time {
+  @apply mt-2 gap-2 rounded-xl bg-gray-50 px-2 py-1.5 dark:bg-white/5;
+}
+.po-receive-flatpickr .flatpickr-time input {
+  @apply !rounded-lg !bg-transparent !font-semibold !text-gray-800 dark:!text-white/90;
+}
+.po-receive-flatpickr .flatpickr-time .flatpickr-time-separator {
+  @apply !text-gray-400;
+}
+.po-receive-flatpickr .numInputWrapper span {
+  @apply dark:!border-white/10;
+}
 .fc .fc-view-harness {
   @apply max-w-full overflow-x-auto custom-scrollbar;
 }
@@ -9401,6 +9417,14 @@ html.dark .header-theme-toggle--auth .header-theme-toggle__btn[data-theme="dark"
   background: #fff;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
   transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.product-status-toggle--compact {
+  min-height: 2.75rem;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  box-shadow: none;
 }
 
 .product-status-toggle:hover {

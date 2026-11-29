@@ -12,9 +12,10 @@ use App\Services\Inventory\ProcurementInboxService;
 use App\Services\Sales\FulfillmentInboxService;
 use App\Support\Learning\LearningHubRepository;
 use App\Support\Learning\LearningRouteMap;
-use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
 use Throwable;
 
 class AppServiceProvider extends ServiceProvider
@@ -38,6 +39,11 @@ class AppServiceProvider extends ServiceProvider
                 'session.domain' => null,
                 'session.same_site' => 'lax',
             ]);
+        }
+
+        // Live is usually HTTPS behind nginx; force generated URLs/cookies to match.
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
         }
 
         $appName = config('app.name');

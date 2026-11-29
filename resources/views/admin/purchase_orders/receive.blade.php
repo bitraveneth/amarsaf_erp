@@ -6,9 +6,27 @@
     $fieldClass = 'w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-gray-900 shadow-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 dark:text-white';
     $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400';
     $openItems = $purchaseOrder->items->filter(fn ($item) => max((float) $item->quantity - (float) $item->received_quantity, 0) > 0);
+    $receivedAtDefault = old('received_at', now()->format('Y-m-d H:i'));
+    if (is_string($receivedAtDefault) && str_contains($receivedAtDefault, 'T')) {
+        $receivedAtDefault = str_replace('T', ' ', substr($receivedAtDefault, 0, 16));
+    }
+    $locationOptions = $locations->map(fn ($location) => [
+        'id' => $location->id,
+        'code' => $location->code,
+        'warehouse_id' => (int) $location->warehouse_id,
+    ])->values();
+    $poReceiveUi = [
+        'warehouseId' => old('warehouse_id') !== null && old('warehouse_id') !== '' ? (string) old('warehouse_id') : '',
+        'locations' => $locationOptions,
+        'receivedAt' => $receivedAtDefault,
+        'fieldClass' => $fieldClass,
+    ];
 @endphp
 
-<div class="mx-auto max-w-(--breakpoint-2xl) space-y-6">
+<div
+    class="mx-auto max-w-(--breakpoint-2xl) space-y-6"
+    x-data='poReceiveForm(@json($poReceiveUi))'
+>
     @include('layouts.partials.procurement-inbox-strip')
 
     <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -37,23 +55,55 @@
         <input type="hidden" name="supplier_id" value="{{ $purchaseOrder->supplier_id }}">
 
         <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6">
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
+            <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                <div class="lg:col-span-4">
                     <label class="{{ $labelClass }}">Warehouse <span class="text-red-500">*</span></label>
-                    <select name="warehouse_id" required class="{{ $fieldClass }}">
+                    <select name="warehouse_id" required class="{{ $fieldClass }}" x-model="warehouseId">
                         <option value="">Select warehouse</option>
                         @foreach($warehouses as $warehouse)
                             <option value="{{ $warehouse->id }}" @selected(old('warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>
                         @endforeach
                     </select>
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Locations below filter to this warehouse.</p>
                 </div>
-                <div>
-                    <label class="{{ $labelClass }}">Received at <span class="text-red-500">*</span></label>
-                    <input type="datetime-local" name="received_at" value="{{ old('received_at', now()->format('Y-m-d\TH:i')) }}" required class="{{ $fieldClass }}">
+
+                <div class="lg:col-span-5">
+                    <label class="{{ $labelClass }}" for="po-received-at">Received at <span class="text-red-500">*</span></label>
+                    <div class="relative">
+                        <div class="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-3.5 text-brand-500">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        <input
+                            id="po-received-at"
+                            x-ref="receivedAtInput"
+                            type="text"
+                            name="received_at"
+                            value="{{ $receivedAtDefault }}"
+                            required
+                            class="{{ $fieldClass }} cursor-pointer pl-11 pr-28"
+                            placeholder="Pick date & time"
+                            autocomplete="off"
+                            readonly
+                        >
+                        <button
+                            type="button"
+                            class="absolute inset-y-1.5 right-1.5 z-10 inline-flex items-center rounded-lg bg-brand-50 px-3 text-xs font-semibold text-brand-700 hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-200 dark:hover:bg-brand-500/25"
+                            @click="useNow()"
+                        >
+                            Now
+                        </button>
+                    </div>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <button type="button" class="rounded-full border border-gray-200 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-gray-600 hover:border-brand-300 hover:text-brand-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300" @click="useMorning()">Today 09:00</button>
+                        <button type="button" class="rounded-full border border-gray-200 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-gray-600 hover:border-brand-300 hover:text-brand-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300" @click="picker?.open()">Open calendar</button>
+                    </div>
                 </div>
-                <div class="sm:col-span-3">
+
+                <div class="lg:col-span-3">
                     <label class="{{ $labelClass }}">GRN notes</label>
-                    <input type="text" name="notes" value="{{ old('notes') }}" placeholder="Delivery note ref, vehicle no…" class="{{ $fieldClass }}">
+                    <input type="text" name="notes" value="{{ old('notes') }}" placeholder="DN / vehicle no…" class="{{ $fieldClass }}">
                 </div>
             </div>
         </section>
@@ -119,10 +169,18 @@
                                 </td>
                                 <td class="px-4 py-3">
                                     @if($isStockLine)
-                                        <select name="items[{{ $index }}][warehouse_location_id]" class="{{ $fieldClass }} min-w-[8rem]">
+                                        <select
+                                            name="items[{{ $index }}][warehouse_location_id]"
+                                            data-location-select
+                                            class="{{ $fieldClass }} min-w-[8rem]"
+                                        >
                                             <option value="">—</option>
                                             @foreach($locations as $location)
-                                                <option value="{{ $location->id }}" @selected(old('items.'.$index.'.warehouse_location_id') == $location->id)>{{ $location->code }}</option>
+                                                <option
+                                                    value="{{ $location->id }}"
+                                                    data-warehouse-id="{{ $location->warehouse_id }}"
+                                                    @selected(old('items.'.$index.'.warehouse_location_id') == $location->id)
+                                                >{{ $location->code }}</option>
                                             @endforeach
                                         </select>
                                     @else

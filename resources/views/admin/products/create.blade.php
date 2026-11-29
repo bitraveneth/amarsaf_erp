@@ -11,7 +11,7 @@
         <div>
             <h1 class="erp-dash-h1">{{ $isMaterials ? 'Add material' : 'Add product' }}</h1>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                {{ $isMaterials ? 'Define materials used in BOMs and costing.' : 'Finished good master data — set MRP here; trade prices can also be managed on the price list.' }}
+                {{ $isMaterials ? 'Define materials used in BOMs and costing.' : 'Finished good master — set pack specs, MRP, and trade price. Agent overrides stay on the price list.' }}
             </p>
         </div>
         <a href="{{ $isMaterials ? route('admin.materials.index') : route('admin.products.index') }}" class="erp-btn-secondary shrink-0">
@@ -44,9 +44,9 @@
                 <button type="submit" class="erp-btn-primary">Save material</button>
             </div>
         @else
-            <x-admin.sticky-form-footer class="mt-4">
-                <a href="{{ route('admin.products.index') }}" class="erp-btn-secondary">Cancel</a>
-                <button type="submit" data-tour="product-form-submit" class="erp-btn-primary">Save product</button>
+            <x-admin.sticky-form-footer>
+                <a href="{{ route('admin.products.index') }}" class="erp-btn-secondary !px-3.5 !py-2 !text-sm">Cancel</a>
+                <button type="submit" data-tour="product-form-submit" class="erp-btn-primary !px-3.5 !py-2 !text-sm">Save product</button>
             </x-admin.sticky-form-footer>
         @endif
     </form>

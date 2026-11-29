@@ -38,39 +38,110 @@
         </div>
     @endif
 
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-            <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">MRP</p>
-            <p class="mt-2 text-2xl font-semibold tabular-nums text-gray-900 dark:text-white">
-                @if($mrp)
-                    BDT {{ number_format($mrp, 2) }}
-                @else
-                    <span class="text-lg text-amber-600 dark:text-amber-400">Not set</span>
-                @endif
-            </p>
-            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Label / max retail</p>
-        </div>
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-            <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Trade price</p>
-            <p class="mt-2 text-2xl font-semibold tabular-nums text-gray-900 dark:text-white">
-                BDT {{ number_format($base ?? 0, 2) }}
-            </p>
-            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Default on sales orders</p>
-        </div>
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-            <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Trade discount</p>
-            <p class="mt-2 text-2xl font-semibold tabular-nums text-gray-900 dark:text-white">
-                {{ $discount !== null ? $discount . '%' : '—' }}
-            </p>
-            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Off MRP</p>
-        </div>
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-            <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Standard cost</p>
-            <p class="mt-2 text-2xl font-semibold tabular-nums text-gray-900 dark:text-white">
-                BDT {{ number_format($product->standard_cost ?? 0, 2) }}
-            </p>
-            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">From product master</p>
-        </div>
+    @php
+        $currency = config('app.currency', 'BDT');
+        $priceInputClass = 'w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-lg font-semibold tabular-nums text-gray-900 shadow-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-950 dark:text-white';
+    @endphp
+    <div x-data="{ editingPrices: {{ $errors->has('mrp') || $errors->has('base_price') ? 'true' : 'false' }} }">
+        <form method="POST" action="{{ route('admin.products.prices.update', $product) }}" class="space-y-4">
+            @csrf
+            @method('PATCH')
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Standard prices</h2>
+                    <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Applies to all agents unless they have a special price.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button"
+                            x-show="!editingPrices"
+                            @click="editingPrices = true"
+                            class="erp-btn-secondary !py-2 !text-sm">
+                        Edit prices
+                    </button>
+                    <template x-if="editingPrices">
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" @click="editingPrices = false" class="erp-btn-secondary !py-2 !text-sm">Cancel</button>
+                            <button type="submit" class="erp-btn-primary !py-2 !text-sm">Save prices</button>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div @class([
+                    'rounded-2xl border p-5 dark:bg-gray-900',
+                    'border-brand-300 bg-white ring-1 ring-brand-200/70 dark:border-brand-500/40 dark:ring-brand-500/20' => $errors->has('mrp') || $errors->has('base_price'),
+                    'border-gray-200 bg-white dark:border-gray-800' => ! ($errors->has('mrp') || $errors->has('base_price')),
+                ])>
+                    <label for="price_mrp" class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">MRP</label>
+                    <div x-show="!editingPrices">
+                        <p class="mt-2 text-2xl font-semibold tabular-nums text-gray-900 dark:text-white">
+                            @if($mrp)
+                                {{ $currency }} {{ number_format($mrp, 2) }}
+                            @else
+                                <span class="text-lg text-amber-600 dark:text-amber-400">Not set</span>
+                            @endif
+                        </p>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Label / max retail</p>
+                    </div>
+                    <div x-show="editingPrices" x-cloak class="mt-2 space-y-1.5">
+                        <div class="relative">
+                            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-medium text-gray-400">{{ $currency }}</span>
+                            <input id="price_mrp" type="number" step="0.01" min="0" name="mrp"
+                                   value="{{ old('mrp', $product->mrp) }}"
+                                   class="{{ $priceInputClass }} pl-12"
+                                   :disabled="!editingPrices">
+                        </div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">Maximum retail price</p>
+                        @error('mrp')<p class="text-xs text-error-600">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+
+                <div @class([
+                    'rounded-2xl border p-5 dark:bg-gray-900',
+                    'border-error-300 bg-white ring-1 ring-error-200/80 dark:border-error-500/40 dark:ring-error-500/20' => $errors->has('base_price'),
+                    'border-gray-200 bg-white dark:border-gray-800' => ! $errors->has('base_price'),
+                ])>
+                    <label for="price_trade" class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Trade price</label>
+                    <div x-show="!editingPrices">
+                        <p class="mt-2 text-2xl font-semibold tabular-nums text-gray-900 dark:text-white">
+                            {{ $currency }} {{ number_format($base ?? 0, 2) }}
+                        </p>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Default on sales orders</p>
+                    </div>
+                    <div x-show="editingPrices" x-cloak class="mt-2 space-y-1.5">
+                        <div class="relative">
+                            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-medium text-gray-400">{{ $currency }}</span>
+                            <input id="price_trade" type="number" step="0.01" min="0" name="base_price"
+                                   value="{{ old('base_price', $product->base_price) }}" required
+                                   class="{{ $priceInputClass }} pl-12"
+                                   :disabled="!editingPrices">
+                        </div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">Must be ≤ MRP</p>
+                        @error('base_price')
+                            <p class="rounded-lg bg-error-50 px-2.5 py-1.5 text-xs font-medium text-error-700 dark:bg-error-500/10 dark:text-error-300">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Trade discount</p>
+                    <p class="mt-2 text-2xl font-semibold tabular-nums text-gray-900 dark:text-white">
+                        {{ $discount !== null ? $discount . '%' : '—' }}
+                    </p>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Off MRP</p>
+                </div>
+
+                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Standard cost</p>
+                    <p class="mt-2 text-2xl font-semibold tabular-nums text-gray-900 dark:text-white">
+                        {{ $currency }} {{ number_format($product->standard_cost ?? 0, 2) }}
+                    </p>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">From product master</p>
+                </div>
+            </div>
+        </form>
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-gray-900">

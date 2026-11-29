@@ -11,6 +11,7 @@ import { initHeaderAlerts } from './header-alerts';
 import { initHeaderCommand } from './header-command';
 import { initBillItems } from './bill-items';
 import { registerBomForm } from './bom-form';
+import { registerPoReceiveForm } from './po-receive-form';
 import { registerProductionForm, initProductionFormWidgets } from './production-form';
 import { initSalaryDistributionForm } from './salary-distribution-form';
 import Alpine from 'alpinejs';
@@ -58,6 +59,7 @@ document.addEventListener('alpine:init', () => {
     registerTrialBalance(Alpine);
     registerGeneralLedger(Alpine);
     registerBomForm(Alpine);
+    registerPoReceiveForm(Alpine);
     registerProductionForm(Alpine);
 });
 
@@ -428,7 +430,10 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     wirePresetCombo('size_select', 'size');
-    wirePresetCombo('volume_ml_select', 'volume_ml');
+    // Finished goods volume uses Unit of measure for custom amounts in finished_product_form.
+    if (! document.getElementById('volume_amount')) {
+        wirePresetCombo('volume_ml_select', 'volume_ml');
+    }
 
     // Generate production order number from button
     const orderBtn = document.getElementById('btn-generate-order-number');

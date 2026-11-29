@@ -429,7 +429,7 @@ class ProductController extends Controller
             'barcode' => 'nullable|string',
             'qr_code' => 'nullable|string',
             'image_path' => 'nullable|string',
-            'base_price' => $isMaterialsRoute ? 'nullable|numeric|min:0' : 'prohibited',
+            'base_price' => 'nullable|numeric|min:0',
             'mrp' => $isMaterialsRoute ? 'prohibited' : 'nullable|numeric|min:0',
             'standard_cost' => 'nullable|numeric|min:0',
             'reorder_level' => 'nullable|integer|min:0',
@@ -449,13 +449,20 @@ class ProductController extends Controller
                 ? $data['sourcing']
                 : 'purchased';
         } else {
-            // LOCAL-PENDING-PUSH: keep MRP on finished master; trade price still via price list - keep on next push.
-            unset($data['sourcing'], $data['chemical_name'], $data['base_price']);
+            unset($data['sourcing'], $data['chemical_name']);
             $data['brand'] = filled($data['brand'] ?? null) ? $data['brand'] : 'SAF';
-            $data['base_price'] = 0;
             $data['mrp'] = isset($data['mrp']) && $data['mrp'] !== null && $data['mrp'] !== ''
                 ? (float) $data['mrp']
                 : null;
+            $data['base_price'] = isset($data['base_price']) && $data['base_price'] !== null && $data['base_price'] !== ''
+                ? (float) $data['base_price']
+                : 0.0;
+
+            if ($data['mrp'] !== null && $data['base_price'] > $data['mrp']) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['base_price' => 'Trade price cannot exceed MRP.']);
+            }
         }
 
         // Default standard_cost to base_price for finished SKUs if not provided
@@ -560,7 +567,7 @@ class ProductController extends Controller
             'barcode' => 'nullable|string',
             'qr_code' => 'nullable|string',
             'image_path' => 'nullable|string',
-            'base_price' => $isMaterialsRoute ? 'nullable|numeric|min:0' : 'prohibited',
+            'base_price' => 'nullable|numeric|min:0',
             'mrp' => $isMaterialsRoute ? 'prohibited' : 'nullable|numeric|min:0',
             'standard_cost' => 'nullable|numeric|min:0',
             'reorder_level' => 'nullable|integer|min:0',
@@ -579,12 +586,20 @@ class ProductController extends Controller
                 ? $data['sourcing']
                 : ($product->sourcing ?? 'purchased');
         } else {
-            // LOCAL-PENDING-PUSH: keep MRP on finished master; do not wipe trade price - keep on next push.
-            unset($data['sourcing'], $data['chemical_name'], $data['base_price']);
+            unset($data['sourcing'], $data['chemical_name']);
             $data['brand'] = filled($data['brand'] ?? null) ? $data['brand'] : ($product->brand ?? 'SAF');
             $data['mrp'] = array_key_exists('mrp', $data) && $data['mrp'] !== null && $data['mrp'] !== ''
                 ? (float) $data['mrp']
                 : null;
+            $data['base_price'] = array_key_exists('base_price', $data) && $data['base_price'] !== null && $data['base_price'] !== ''
+                ? (float) $data['base_price']
+                : (float) ($product->base_price ?? 0);
+
+            if ($data['mrp'] !== null && $data['base_price'] > $data['mrp']) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['base_price' => 'Trade price cannot exceed MRP.']);
+            }
         }
         if (! isset($data['standard_cost'])) {
             $data['standard_cost'] = $product->standard_cost ?? 0;

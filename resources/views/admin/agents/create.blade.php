@@ -162,7 +162,7 @@
                             Withholding Tax Rate (%)
                         </label>
                         <input type="number" id="withholding_rate" name="withholding_rate" 
-                               step="0.01" min="0" max="100" value="{{ old('withholding_rate') }}"
+                               step="0.01" min="0" max="100" value="{{ old('withholding_rate', 0) }}"
                                class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-400"
                                placeholder="e.g., 3">
                         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
@@ -181,7 +181,7 @@
                         <div class="relative">
                             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500 dark:text-gray-400">BDT</span>
                             <input type="number" id="credit_limit" name="credit_limit" 
-                                   step="0.01" value="{{ old('credit_limit') }}"
+                                   step="0.01" value="{{ old('credit_limit', 0) }}"
                                    class="w-full rounded-lg border border-gray-300 bg-white pl-12 pr-4 py-2.5 text-sm text-gray-900 placeholder-gray-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-400"
                                    placeholder="0.00">
                         </div>

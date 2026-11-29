@@ -189,6 +189,15 @@ class AgentController extends Controller
             $data['is_active'] = $request->boolean('is_active');
         }
 
+        // DB columns are NOT NULL — empty form fields must become 0, not null.
+        foreach (['credit_limit', 'withholding_rate'] as $numericField) {
+            $data[$numericField] = array_key_exists($numericField, $data)
+                && $data[$numericField] !== null
+                && $data[$numericField] !== ''
+                ? (float) $data[$numericField]
+                : 0.0;
+        }
+
         unset($data['kyc_new'], $data['kyc_keep'], $data['commission_rate']);
 
         return $data;

@@ -7,17 +7,22 @@
 @endphp
 
 <div class="dash-page pb-4">
-    <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div class="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div class="min-w-0">
-            <h1 class="erp-dash-h1">{{ $isMaterials ? 'Edit material' : 'Edit product' }}</h1>
+            @unless($isMaterials)
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">Product master</p>
+            @endunless
+            <h1 class="erp-dash-h1 mt-1">{{ $isMaterials ? 'Edit material' : $product->name }}</h1>
             @if($isMaterials)
                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Update type, UOM, and costing.</p>
+            @else
+                <p class="mt-1 font-mono text-sm text-gray-500 dark:text-gray-400">{{ $product->sku }} · edit catalog, pack specs, MRP and trade price</p>
             @endif
         </div>
         <div class="flex shrink-0 flex-wrap gap-2">
             @if(! $isMaterials)
-                <a href="{{ route('admin.products.show', $product) }}" class="erp-btn-secondary">View</a>
-                <a href="{{ route('admin.products.prices.show', $product) }}" class="erp-btn-secondary">Prices</a>
+                <a href="{{ route('admin.products.show', $product) }}" class="erp-btn-secondary">View product</a>
+                <a href="{{ route('admin.products.prices.show', $product) }}" class="erp-btn-secondary">Agent prices</a>
             @endif
             <a href="{{ $isMaterials ? route('admin.materials.index') : route('admin.products.index') }}" class="erp-btn-secondary">
                 Back
@@ -52,9 +57,9 @@
                 <button type="submit" class="erp-btn-primary">Save changes</button>
             </div>
         @else
-            <x-admin.sticky-form-footer class="mt-4">
-                <a href="{{ route('admin.products.show', $product) }}" class="erp-btn-secondary">Cancel</a>
-                <button type="submit" class="erp-btn-primary">Save changes</button>
+            <x-admin.sticky-form-footer>
+                <a href="{{ route('admin.products.show', $product) }}" class="erp-btn-secondary !px-3.5 !py-2 !text-sm">Cancel</a>
+                <button type="submit" class="erp-btn-primary !px-3.5 !py-2 !text-sm">Save product</button>
             </x-admin.sticky-form-footer>
         @endif
     </form>

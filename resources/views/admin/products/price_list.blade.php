@@ -47,7 +47,6 @@
         'base_above_mrp' => 'Trade above MRP',
     ];
 
-    $priceListQuery = array_filter(request()->only(['q', 'filter']));
 @endphp
 
 <div class="dash-page space-y-5">
@@ -55,7 +54,7 @@
         <div>
             <h1 class="erp-dash-h1">Price lists</h1>
             <p class="mt-1 max-w-xl text-sm text-gray-500 dark:text-gray-400">
-                Set MRP and trade prices per SKU. Special agent prices override trade price on sales orders.
+                Review MRP and trade prices per SKU. Open a product to edit prices intentionally. Special agent prices override trade price on sales orders.
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -90,7 +89,7 @@
                                 · {{ $filterLabels[$filter] }}
                             @endif
                         @else
-                            Fixed product price list · click Edit to update MRP and trade price
+                            Fixed product price list · open a SKU to edit MRP and trade price
                         @endif
                     </p>
                 </div>
@@ -141,35 +140,37 @@
                                     : null;
                                 $tradeAboveMrp = $mrp && $base > $mrp;
                             @endphp
-                            <tr class="hover:bg-gray-50/60 dark:hover:bg-gray-800/30" x-data="{ editing: false }">
-                                <td x-show="!editing" class="px-5 py-3 font-mono text-sm text-gray-900 dark:text-white sm:px-6">{{ $product->sku }}</td>
-                                <td x-show="!editing" class="px-4 py-3">
-                                    <div class="text-sm font-medium text-gray-900 dark:text-white">{{ $product->name }}</div>
+                            <tr class="hover:bg-gray-50/60 dark:hover:bg-gray-800/30">
+                                <td class="px-5 py-3 font-mono text-sm text-gray-900 dark:text-white sm:px-6">{{ $product->sku }}</td>
+                                <td class="px-4 py-3">
+                                    <a href="{{ route('admin.products.prices.show', $product) }}" class="text-sm font-medium text-gray-900 hover:text-brand-600 dark:text-white dark:hover:text-brand-400">
+                                        {{ $product->name }}
+                                    </a>
                                     @if($product->size)
                                         <div class="text-xs text-gray-500 dark:text-gray-400">{{ $product->size }}</div>
                                     @endif
                                 </td>
-                                <td x-show="!editing" class="px-4 py-3 text-sm tabular-nums text-gray-900 dark:text-white">
+                                <td class="px-4 py-3 text-sm tabular-nums text-gray-900 dark:text-white">
                                     @if($mrp)
                                         {{ number_format($mrp, 2) }}
                                     @else
                                         <span class="text-amber-600 dark:text-amber-400">—</span>
                                     @endif
                                 </td>
-                                <td x-show="!editing" class="px-4 py-3 text-sm tabular-nums font-medium text-gray-900 dark:text-white">
+                                <td class="px-4 py-3 text-sm tabular-nums font-medium text-gray-900 dark:text-white">
                                     {{ number_format($base ?? 0, 2) }}
                                     @if($tradeAboveMrp)
                                         <span class="ml-1 text-xs text-error-600" title="Trade price exceeds MRP">!</span>
                                     @endif
                                 </td>
-                                <td x-show="!editing" class="px-4 py-3 text-sm tabular-nums text-gray-600 dark:text-gray-300">
+                                <td class="px-4 py-3 text-sm tabular-nums text-gray-600 dark:text-gray-300">
                                     @if($discount !== null)
                                         {{ $discount }}%
                                     @else
                                         —
                                     @endif
                                 </td>
-                                <td x-show="!editing" class="px-4 py-3">
+                                <td class="px-4 py-3">
                                     @if($product->agent_price_lists_count > 0)
                                         <a href="{{ route('admin.products.prices.show', $product) }}"
                                            class="inline-flex rounded-full bg-purple-50 px-2.5 py-0.5 text-xs font-medium text-purple-700 hover:bg-purple-100 dark:bg-purple-500/15 dark:text-purple-300">
@@ -179,31 +180,8 @@
                                         <span class="text-xs text-gray-400">Uses trade price</span>
                                     @endif
                                 </td>
-                                <td x-show="!editing" class="px-5 py-3 text-right sm:px-6">
-                                    <div class="flex justify-end gap-1">
-                                        <button type="button" @click="editing = true" class="erp-btn-action">Edit</button>
-                                        @if($product->agent_price_lists_count > 0)
-                                            <a href="{{ route('admin.products.prices.show', $product) }}" class="erp-btn-action">Agents</a>
-                                        @endif
-                                    </div>
-                                </td>
-                                <td x-show="editing" x-cloak colspan="7" class="px-5 py-3 sm:px-6">
-                                    <form method="POST" action="{{ route('admin.products.prices.update', $product) . ($priceListQuery ? '?' . http_build_query($priceListQuery) : '') }}" class="flex flex-wrap items-end gap-3">
-                                        @csrf
-                                        @method('PATCH')
-                                        <div>
-                                            <label class="mb-1 block text-[10px] font-medium uppercase text-gray-500">MRP (BDT)</label>
-                                            <input type="number" step="0.01" min="0" name="mrp" value="{{ $product->mrp }}"
-                                                   class="w-32 rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                                        </div>
-                                        <div>
-                                            <label class="mb-1 block text-[10px] font-medium uppercase text-gray-500">Trade price (BDT)</label>
-                                            <input type="number" step="0.01" min="0" name="base_price" value="{{ $product->base_price }}" required
-                                                   class="w-32 rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                                        </div>
-                                        <button type="submit" class="rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-600">Save</button>
-                                        <button type="button" @click="editing = false" class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 dark:border-gray-700 dark:text-gray-300">Cancel</button>
-                                    </form>
+                                <td class="px-5 py-3 text-right sm:px-6">
+                                    <a href="{{ route('admin.products.prices.show', $product) }}" class="erp-btn-action">Open</a>
                                 </td>
                             </tr>
                         @endforeach
