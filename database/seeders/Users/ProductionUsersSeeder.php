@@ -19,7 +19,8 @@ class ProductionUsersSeeder extends Seeder
 {
     public function run(): void
     {
-        $superPassword = (string) env('SEED_USER_PASSWORD', '');
+        // Use getenv/$_ENV — Laravel env() is null when config is cached.
+        $superPassword = $this->envPassword('SEED_USER_PASSWORD');
 
         if ($superPassword === '') {
             $this->command?->warn('SEED_USER_PASSWORD is empty — skipping production users.');
@@ -38,55 +39,55 @@ class ProductionUsersSeeder extends Seeder
                 'email' => 'admin@saferpv.local',
                 'name' => 'Admin User',
                 'role' => 'admin',
-                'password' => (string) env('SEED_PASSWORD_ADMIN', ''),
+                'password' => $this->envPassword('SEED_PASSWORD_ADMIN'),
             ],
             [
                 'email' => 'accounts@saferpv.local',
                 'name' => 'Accounts Officer',
                 'role' => 'accounts_officer',
-                'password' => (string) env('SEED_PASSWORD_ACCOUNTS', ''),
+                'password' => $this->envPassword('SEED_PASSWORD_ACCOUNTS'),
             ],
             [
                 'email' => 'purchase@saferpv.local',
                 'name' => 'Purchase Executive',
                 'role' => 'purchase_executive',
-                'password' => (string) env('SEED_PASSWORD_PURCHASE', ''),
+                'password' => $this->envPassword('SEED_PASSWORD_PURCHASE'),
             ],
             [
                 'email' => 'warehouse@saferpv.local',
                 'name' => 'Warehouse Officer',
                 'role' => 'warehouse_officer',
-                'password' => (string) env('SEED_PASSWORD_WAREHOUSE', ''),
+                'password' => $this->envPassword('SEED_PASSWORD_WAREHOUSE'),
             ],
             [
                 'email' => 'production@saferpv.local',
                 'name' => 'Production Officer',
                 'role' => 'production_officer',
-                'password' => (string) env('SEED_PASSWORD_PRODUCTION', ''),
+                'password' => $this->envPassword('SEED_PASSWORD_PRODUCTION'),
             ],
             [
                 'email' => 'employee@saferpv.local',
                 'name' => 'Sales Officer',
                 'role' => 'sales_officer',
-                'password' => (string) env('SEED_PASSWORD_SALES', ''),
+                'password' => $this->envPassword('SEED_PASSWORD_SALES'),
             ],
             [
                 'email' => 'sales.manager@saferpv.local',
                 'name' => 'Delivery Coordinator',
                 'role' => 'delivery_coordinator',
-                'password' => (string) env('SEED_PASSWORD_DELIVERY', ''),
+                'password' => $this->envPassword('SEED_PASSWORD_DELIVERY'),
             ],
             [
                 'email' => 'logistics@saferpv.local',
                 'name' => 'Logistics Coordinator',
                 'role' => 'delivery_coordinator',
-                'password' => (string) env('SEED_PASSWORD_LOGISTICS', ''),
+                'password' => $this->envPassword('SEED_PASSWORD_LOGISTICS'),
             ],
             [
                 'email' => 'qc@saferpv.local',
                 'name' => 'QC Officer',
                 'role' => 'qc_officer',
-                'password' => (string) env('SEED_PASSWORD_QC', ''),
+                'password' => $this->envPassword('SEED_PASSWORD_QC'),
             ],
         ];
 
@@ -120,5 +121,16 @@ class ProductionUsersSeeder extends Seeder
             ['user_id' => $user->id, 'role_key' => $user->role],
             ['updated_at' => now(), 'created_at' => now()]
         );
+    }
+
+    protected function envPassword(string $key): string
+    {
+        $value = $_ENV[$key] ?? $_SERVER[$key] ?? getenv($key);
+
+        if ($value === false || $value === null) {
+            return '';
+        }
+
+        return trim((string) $value);
     }
 }
