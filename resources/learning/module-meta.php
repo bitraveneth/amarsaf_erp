@@ -9,6 +9,7 @@ return [
         'related_screens' => [
             ['title' => ['en' => 'Dashboard', 'bn' => 'ড্যাশবোর্ড'], 'path' => '/admin'],
             ['title' => ['en' => 'Products', 'bn' => 'পণ্য'], 'path' => '/admin/products'],
+            ['title' => ['en' => 'Payment methods', 'bn' => 'Payment methods'], 'path' => '/admin/payment-methods'],
             ['title' => ['en' => 'Purchase orders', 'bn' => 'ক্রয় অর্ডার'], 'path' => '/admin/purchase-orders'],
             ['title' => ['en' => 'Sales orders', 'bn' => 'বিক্রয় অর্ডার'], 'path' => '/admin/orders'],
             ['title' => ['en' => 'Customer invoices', 'bn' => 'গ্রাহক ইনভয়েস'], 'path' => '/admin/finance'],
@@ -76,7 +77,7 @@ return [
         'roles' => ['admin', 'warehouse_officer', 'purchase_executive', 'accounts_officer', 'production_officer'],
         'related_screens' => [
             ['title' => ['en' => 'Inventory dashboard', 'bn' => 'ইনভেন্টরি'], 'path' => '/admin/inventory'],
-            ['title' => ['en' => 'Low stock', 'bn' => 'লো স্টক'], 'path' => '/admin/inventory/low-stock'],
+            ['title' => ['en' => 'Low stock', 'bn' => 'লো স্টক'], 'path' => '/admin/reports/low-stock'],
             ['title' => ['en' => 'Transfers', 'bn' => 'স্থানান্তর'], 'path' => '/admin/stock/transfers'],
             ['title' => ['en' => 'MRP', 'bn' => 'MRP'], 'path' => '/admin/mrp'],
         ],
@@ -123,6 +124,17 @@ return [
             ['title' => ['en' => 'Journals', 'bn' => 'জার্নাল'], 'path' => '/admin/journals'],
             ['title' => ['en' => 'Chart of accounts', 'bn' => 'চার্ট অফ অ্যাকাউন্টস'], 'path' => '/admin/accounts'],
             ['title' => ['en' => 'Accounting periods', 'bn' => 'অ্যাকাউন্টিং পিরিয়ড'], 'path' => '/admin/accounting-periods'],
+            ['title' => ['en' => 'Bank reconciliation', 'bn' => 'ব্যাংক মিলকরণ'], 'path' => '/admin/finance/reconciliation'],
+        ],
+    ],
+    'money-setup' => [
+        'roles' => ['all', 'admin', 'accounts_officer'],
+        'related_screens' => [
+            ['title' => ['en' => 'Chart of accounts', 'bn' => 'চার্ট অফ অ্যাকাউন্টস'], 'path' => '/admin/accounts'],
+            ['title' => ['en' => 'Payment methods', 'bn' => 'Payment methods'], 'path' => '/admin/payment-methods'],
+            ['title' => ['en' => 'Accounting periods', 'bn' => 'অ্যাকাউন্টিং পিরিয়ড'], 'path' => '/admin/accounting-periods'],
+            ['title' => ['en' => 'Customer invoices', 'bn' => 'গ্রাহক ইনভয়েস'], 'path' => '/admin/finance'],
+            ['title' => ['en' => 'Agent advances', 'bn' => 'এজেন্ট অ্যাডভান্স'], 'path' => '/admin/agent-advances'],
             ['title' => ['en' => 'Bank reconciliation', 'bn' => 'ব্যাংক মিলকরণ'], 'path' => '/admin/finance/reconciliation'],
         ],
     ],

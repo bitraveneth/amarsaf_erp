@@ -72,13 +72,11 @@ class BomController extends Controller
             ? BillOfMaterial::generateDefaultName($product, versioned: true)
             : BillOfMaterial::generateDefaultName($product);
 
-        // LOCAL-PENDING-PUSH: BOM cost from WAC only; no manual override — keep on next push.
         $bom = BillOfMaterial::create([
             'product_id' => $data['product_id'],
             'name' => filled($data['name'] ?? null) ? $data['name'] : $defaultName,
             'is_active' => $isActive,
             'notes' => $data['notes'] ?? null,
-            'material_unit_cost' => null,
         ]);
 
         $this->syncActiveBom($bom);
@@ -115,12 +113,10 @@ class BomController extends Controller
 
         $this->validateBomItems((int) $bom->product_id, $items->all());
 
-        // LOCAL-PENDING-PUSH: BOM cost from WAC only; no manual override — keep on next push.
         $bom->update([
             'name' => filled($data['name'] ?? null) ? $data['name'] : BillOfMaterial::generateDefaultName($bom->product),
             'is_active' => $request->boolean('is_active'),
             'notes' => $data['notes'] ?? null,
-            'material_unit_cost' => null,
         ]);
 
         $this->syncActiveBom($bom);
@@ -208,7 +204,7 @@ class BomController extends Controller
                 'name' => $template->displayName(),
                 'is_active' => (bool) $template->is_active,
                 'items_count' => $template->items->count(),
-                'material_unit_cost' => $template->material_unit_cost,
+                'material_unit_cost' => $template->computedMaterialUnitCost(),
                 'updated_at' => $template->updated_at?->format('d M Y') ?? '',
                 'show_url' => route('admin.boms.show', $template),
                 'items' => $template->items->map(fn (BomItem $item) => [
@@ -312,7 +308,6 @@ class BomController extends Controller
             'name' => 'nullable|string|max:255',
             'is_active' => 'sometimes|boolean',
             'notes' => 'nullable|string',
-            'material_unit_cost' => 'nullable|numeric|min:0', // ignored; always null
             'items' => 'required|array|min:1',
             'items.*.component_product_id' => 'required|exists:products,id',
             'items.*.quantity' => 'required|numeric|min:0.0001',

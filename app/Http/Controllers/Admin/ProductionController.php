@@ -103,28 +103,21 @@ class ProductionController extends Controller
                 }
 
                 $unitCost = null;
-
-                if ($bom->material_unit_cost !== null && $bom->material_unit_cost > 0) {
-                    // Explicit override on BOM
-                    $unitCost = (float) $bom->material_unit_cost;
-                } else {
-                    // Derive from components
-                    $accumulator = 0.0;
-                    foreach ($bom->items as $item) {
-                        $component = $item->component;
-                        $baseCost = null;
-                        if ($item->unit_cost !== null) {
-                            $baseCost = (float) $item->unit_cost;
-                        } elseif ($component && $component->standard_cost !== null) {
-                            $baseCost = (float) $component->standard_cost;
-                        }
-                        if ($baseCost !== null) {
-                            $accumulator += $baseCost * (float) $item->quantity;
-                        }
+                $accumulator = 0.0;
+                foreach ($bom->items as $item) {
+                    $component = $item->component;
+                    $baseCost = null;
+                    if ($item->unit_cost !== null) {
+                        $baseCost = (float) $item->unit_cost;
+                    } elseif ($component && $component->standard_cost !== null) {
+                        $baseCost = (float) $component->standard_cost;
                     }
-                    if ($accumulator > 0) {
-                        $unitCost = $accumulator;
+                    if ($baseCost !== null) {
+                        $accumulator += $baseCost * (float) $item->quantity;
                     }
+                }
+                if ($accumulator > 0) {
+                    $unitCost = $accumulator;
                 }
 
                 if ($unitCost !== null) {
@@ -855,12 +848,7 @@ class ProductionController extends Controller
             'notes' => 'Auto-issued during stock confirmation for production order ' . ($run->order_number ?? ('#' . $run->id)),
         ]);
 
-        // If BOM has an explicit override material_unit_cost, use that directly.
-        if ($bom->material_unit_cost !== null && $bom->material_unit_cost > 0) {
-            $unitCostAccumulator = (float) $bom->material_unit_cost;
-        } else {
-            $unitCostAccumulator = 0.0;
-        }
+        $unitCostAccumulator = 0.0;
 
         foreach ($requirements as $requirement) {
             $item = $requirement['bom_item'];
@@ -916,19 +904,15 @@ class ProductionController extends Controller
                 ]);
             }
 
-            // If BOM-level override not set, accumulate from components
-            if ($bom->material_unit_cost === null || $bom->material_unit_cost <= 0) {
-                // Cost contribution from this component for ONE finished unit
-                // Prefer BOM-level custom unit_cost if provided; fall back to product standard_cost
-                $baseCost = null;
-                if ($item->unit_cost !== null) {
-                    $baseCost = (float) $item->unit_cost;
-                } elseif ($component && $component->standard_cost !== null) {
-                    $baseCost = (float) $component->standard_cost;
-                }
-                if ($baseCost !== null) {
-                    $unitCostAccumulator += $baseCost * (float) $item->quantity;
-                }
+            // Cost contribution from this component for ONE finished unit
+            $baseCost = null;
+            if ($item->unit_cost !== null) {
+                $baseCost = (float) $item->unit_cost;
+            } elseif ($component && $component->standard_cost !== null) {
+                $baseCost = (float) $component->standard_cost;
+            }
+            if ($baseCost !== null) {
+                $unitCostAccumulator += $baseCost * (float) $item->quantity;
             }
         }
 

@@ -12,6 +12,8 @@ class LogisticsBillPayment extends Model
         'amount',
         'paid_at',
         'method',
+        'payment_account_key',
+        'payment_instrument_id',
         'batch_reference',
     ];
 
@@ -23,5 +25,10 @@ class LogisticsBillPayment extends Model
     public function bill(): BelongsTo
     {
         return $this->belongsTo(LogisticsBill::class, 'logistics_bill_id');
+    }
+
+    public function paymentInstrument(): BelongsTo
+    {
+        return $this->belongsTo(PaymentInstrument::class);
     }
 }

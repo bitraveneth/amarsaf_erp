@@ -10,7 +10,6 @@ use App\Models\Campaign;
 use App\Models\CustomerGift;
 use App\Models\Invoice;
 use App\Models\JournalEntryLine;
-use App\Models\LedgerEntry;
 use App\Models\ProductionRun;
 use App\Models\InvoiceItem;
 use App\Models\Expense;
@@ -29,7 +28,6 @@ use App\Services\Accounting\FinancialReportExportService;
 use App\Services\Accounting\OperationalReportService;
 use App\Support\ReportsCatalog;
 use App\Services\BatchTraceabilityService;
-use App\Services\ProductionVarianceService;
 use Illuminate\Support\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -93,21 +91,6 @@ class ReportController extends Controller
         ]));
     }
 
-    public function manufacturingSchedule(Request $request, HierarchicalReportService $reports)
-    {
-        [$from, $to, $range] = $this->resolveDashboardPeriod($request);
-        $schedule = $reports->manufacturingSchedule($from, $to);
-
-        return view('admin.finance.manufacturing_schedule', [
-            'from' => $from,
-            'to' => $to,
-            'range' => $range,
-            'rangeOptions' => $this->dashboardRangeOptions(),
-            'periodLabel' => $this->dashboardPeriodLabel($from, $to),
-            'schedule' => $schedule,
-        ]);
-    }
-
     public function vat(Request $request)
     {
         $month = $request->query('month')
@@ -117,16 +100,8 @@ class ReportController extends Controller
         $from = $month->copy()->startOfMonth();
         $to = $month->copy()->endOfMonth();
 
-        $outputEntries = LedgerEntry::where('account', 'VAT Payable')
-            ->whereBetween('created_at', [$from, $to])
-            ->get();
-
-        $inputEntries = LedgerEntry::where('account', 'Input VAT')
-            ->whereBetween('created_at', [$from, $to])
-            ->get();
-
-        $outputVat = (float) $outputEntries->sum('credit') - (float) $outputEntries->sum('debit');
-        $inputVat = (float) $inputEntries->sum('debit') - (float) $inputEntries->sum('credit');
+        $outputVat = $this->ledgerSignedNetBySlug('vat_payable', $from, $to, creditNormal: true);
+        $inputVat = $this->ledgerSignedNetBySlug('input_vat', $from, $to, creditNormal: false);
         $vatCollected = round($outputVat - $inputVat, 2);
 
         // Detailed per‑invoice breakdown (output VAT)
@@ -932,7 +907,7 @@ class ReportController extends Controller
         if ($selectedAccount) {
             $openingDebit = $this->accountDebitTotal($selectedAccount->id, null, $from->copy()->subDay()->endOfDay());
             $openingCredit = $this->accountCreditTotal($selectedAccount->id, null, $from->copy()->subDay()->endOfDay());
-            $openingBalance = round($openingDebit - $openingCredit, 2);
+            $openingBalance = $selectedAccount->signedNet($openingDebit, $openingCredit);
             $runningBalance = $openingBalance;
 
             $entries = JournalEntryLine::query()
@@ -950,8 +925,11 @@ class ReportController extends Controller
                 ->select('journal_entry_lines.*')
                 ->get();
 
-            $lines = $entries->map(function (JournalEntryLine $line) use (&$runningBalance) {
-                $runningBalance = round($runningBalance + (float) $line->debit - (float) $line->credit, 2);
+            $lines = $entries->map(function (JournalEntryLine $line) use (&$runningBalance, $selectedAccount) {
+                $runningBalance = round(
+                    $runningBalance + $selectedAccount->signedNet((float) $line->debit, (float) $line->credit),
+                    2
+                );
 
                 return [
                     'date' => $line->journalEntry->entry_date,
@@ -1053,6 +1031,25 @@ class ReportController extends Controller
             ->sum('credit');
     }
 
+    /**
+     * Period net for a COA slug from posted journal lines (entry_date), not legacy ledger created_at.
+     */
+    protected function ledgerSignedNetBySlug(string $slug, Carbon $from, Carbon $to, bool $creditNormal): float
+    {
+        $accountId = Account::query()->where('slug', $slug)->value('id');
+
+        if (! $accountId) {
+            return 0.0;
+        }
+
+        $debit = $this->accountDebitTotal((int) $accountId, $from, $to);
+        $credit = $this->accountCreditTotal((int) $accountId, $from, $to);
+
+        return $creditNormal
+            ? round($credit - $debit, 2)
+            : round($debit - $credit, 2);
+    }
+
     public function inventoryValuation(Request $request)
     {
         $asOf = $request->filled('as_of')
@@ -1090,28 +1087,6 @@ class ReportController extends Controller
         $bucketLabels = AgingReportService::BUCKET_LABELS;
 
         return view('admin.finance.ap_aging', array_merge($report, compact('bucketLabels', 'asOf')));
-    }
-
-    public function productionVariance(Request $request)
-    {
-        [$from, $to, $range] = $this->resolveDashboardPeriod($request);
-
-        $rows = app(ProductionVarianceService::class)->report($from, $to);
-        $totals = [
-            'variance' => round((float) $rows->sum('variance_total'), 2),
-            'actual' => round((float) $rows->sum(fn (array $row) => $row['actual_unit_cost'] * $row['quantity']), 2),
-            'standard' => round((float) $rows->sum(fn (array $row) => $row['standard_unit_cost'] * $row['quantity']), 2),
-        ];
-
-        return view('admin.finance.production_variance', [
-            'from' => $from,
-            'to' => $to,
-            'range' => $range,
-            'rangeOptions' => $this->dashboardRangeOptions(),
-            'periodLabel' => $this->dashboardPeriodLabel($from, $to),
-            'rows' => $rows,
-            'totals' => $totals,
-        ]);
     }
 
     public function batchTraceLookup(Request $request)

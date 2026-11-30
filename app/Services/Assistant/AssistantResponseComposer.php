@@ -281,7 +281,7 @@ class AssistantResponseComposer
                 $this->linkFromRoute('admin.production.index', 'Open Production'),
             ],
             'low_stock_count' => [
-                $this->linkFromRoute('admin.inventory.low-stock', 'Low stock list'),
+                $this->linkFromRoute('admin.reports.low-stock', 'Low stock list'),
             ],
             'ops_tasks', 'business_summary', 'business_health' => [
                 $this->linkFromRoute('admin.dashboard', 'Main dashboard'),

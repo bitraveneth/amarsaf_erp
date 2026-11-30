@@ -113,8 +113,7 @@ This document summarizes what changed across the seven implementation phases: wh
 | Screen | URL |
 |--------|-----|
 | MRP suggestions | `/admin/mrp` |
-| Low stock | `/admin/inventory/low-stock` |
-| Production variance | `/admin/reports/production-variance` |
+| Low stock | `/admin/reports/low-stock` |
 | Batch trace lookup | `/admin/reports/batch-trace` |
 | Batch trace detail | `/admin/reports/batch-trace/{batch_id}` |
 
@@ -195,7 +194,7 @@ This document summarizes what changed across the seven implementation phases: wh
 | `products.reorder_level` | MRP + low stock (Phase 4) |
 | `webhook_endpoints` | Outbound integrations (Phase 7) |
 
-**Main new services:** `AccountingService`, `InventoryAccountingService`, `InventoryCostingService`, `AgingReportService`, `MrpService`, `ProductionVarianceService`, `BatchTraceabilityService`, `TallyExportService`, `GlobalSearchService`, `WebhookDispatcher`.
+**Main new services:** `AccountingService`, `InventoryAccountingService`, `InventoryCostingService`, `AgingReportService`, `MrpService`, `BatchTraceabilityService`, `TallyExportService`, `GlobalSearchService`, `WebhookDispatcher`.
 
 ---
 
@@ -272,8 +271,7 @@ If you use two copies of the project (`Projects\Saf_Erp` and `laragon\www\Saf_Er
 /admin/reports/ap-aging
 /admin/finance/reconciliation
 /admin/mrp
-/admin/inventory/low-stock
-/admin/reports/production-variance
+/admin/reports/low-stock
 /admin/reports/batch-trace
 /admin/reports/vat/export
 /admin/exports/tally

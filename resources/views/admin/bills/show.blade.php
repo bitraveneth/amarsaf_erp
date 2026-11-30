@@ -17,12 +17,6 @@
         'part_paid' => 'erp-badge-warning',
         default => 'erp-badge-brand',
     };
-    $methods = [
-        'bank_transfer' => 'Bank transfer',
-        'cash' => 'Cash',
-        'bkash' => 'bKash',
-        'cheque' => 'Cheque',
-    ];
 @endphp
 <div class="erp-page">
     <x-admin.page-header
@@ -208,13 +202,12 @@
                         <x-admin.form.field label="Paid on" name="paid_at">
                             <input type="date" id="paid_at" name="paid_at" value="{{ old('paid_at', now()->toDateString()) }}" class="erp-input">
                         </x-admin.form.field>
-                        <x-admin.form.field label="Method" name="method">
-                            <select id="method" name="method" class="erp-select">
-                                @foreach($methods as $value => $label)
-                                    <option value="{{ $value }}" @selected(old('method', 'bank_transfer') === $value)>{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </x-admin.form.field>
+                        <x-admin.form.payment-instrument-select
+                            label="Paid from"
+                            :selected="old('payment_instrument_id', $defaultPaymentInstrumentId ?? null)"
+                            :categories="$paymentCategories ?? []"
+                            input-class="erp-select"
+                        />
                     </x-admin.form.section>
                     <div class="erp-form-actions">
                         <button type="submit" class="erp-btn-primary">Record payment</button>

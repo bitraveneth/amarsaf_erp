@@ -7,15 +7,19 @@ use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use App\Models\LedgerEntry;
 use App\Services\Accounting\AccountingService;
+use App\Services\Accounting\PaymentInstrumentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class CampaignController extends Controller
 {
-    public function __construct(protected AccountingService $accounting)
-    {
+    public function __construct(
+        protected AccountingService $accounting,
+        protected PaymentInstrumentService $paymentInstruments
+    ) {
     }
 
     private const VALID_STATUSES = [
@@ -33,8 +37,15 @@ class CampaignController extends Controller
 
     public function create()
     {
+        $defaultInstrument = $this->paymentInstruments->defaultInstrument();
+
         return view('admin.marketing.campaigns.create', [
-            'campaign' => new Campaign(),
+            'campaign' => new Campaign([
+                'payment_instrument_id' => $defaultInstrument?->id,
+                'payment_account_key' => $defaultInstrument?->slug ?? 'bank_default',
+            ]),
+            'paymentCategories' => $this->paymentInstruments->categoriesForDepositSelect(),
+            'defaultPaymentInstrumentId' => $defaultInstrument?->id,
         ]);
     }
 
@@ -60,7 +71,13 @@ class CampaignController extends Controller
 
     public function edit(Campaign $campaign)
     {
-        return view('admin.marketing.campaigns.edit', compact('campaign'));
+        $defaultInstrument = $this->paymentInstruments->defaultInstrument();
+
+        return view('admin.marketing.campaigns.edit', [
+            'campaign' => $campaign,
+            'paymentCategories' => $this->paymentInstruments->categoriesForDepositSelect(),
+            'defaultPaymentInstrumentId' => $campaign->payment_instrument_id ?: $defaultInstrument?->id,
+        ]);
     }
 
     public function update(Request $request, Campaign $campaign)
@@ -107,7 +124,7 @@ class CampaignController extends Controller
 
     protected function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => 'required|string|max:255',
             'platform' => 'required|string|max:100',
             'start_date' => 'nullable|date',
@@ -115,11 +132,24 @@ class CampaignController extends Controller
             'reach' => 'nullable|integer|min:0',
             'impressions' => 'nullable|integer|min:0',
             'cost' => 'nullable|numeric|min:0',
-            'status' => 'required|in:' . implode(',', self::VALID_STATUSES),
+            'status' => 'required|in:'.implode(',', self::VALID_STATUSES),
             'campaign_code' => 'nullable|string|max:100',
             'notes' => 'nullable|string',
             'attachment' => 'nullable|file|max:10240',
+            'payment_instrument_id' => [
+                'nullable',
+                Rule::exists('payment_instruments', 'id')->where(fn ($q) => $q->where('is_active', true)),
+            ],
         ]);
+
+        [$instrumentId, $accountKey] = $this->paymentInstruments->resolveDeposit(
+            isset($data['payment_instrument_id']) ? (int) $data['payment_instrument_id'] : null
+        );
+        $data['payment_instrument_id'] = $instrumentId;
+        $data['payment_account_key'] = $accountKey;
+        unset($data['attachment']);
+
+        return $data;
     }
 
     protected function syncLedgerEntries(Campaign $campaign): void
@@ -132,13 +162,16 @@ class CampaignController extends Controller
 
         $description = $this->ledgerDescription($campaign);
         $entryDate = Carbon::parse($campaign->start_date ?? now());
+        $campaign->loadMissing('paymentInstrument.account');
+        $depositKey = $campaign->paymentInstrument?->ledgerSlug()
+            ?: ($campaign->payment_account_key ?: 'bank_default');
 
         $this->accounting->post(
             'campaign',
             $entryDate,
             [
                 ['account_key' => 'marketing_expense', 'debit' => $campaign->cost, 'credit' => 0],
-                ['account_key' => 'bank_default', 'debit' => 0, 'credit' => $campaign->cost],
+                ['account_key' => $depositKey, 'debit' => 0, 'credit' => $campaign->cost],
             ],
             [
                 'description' => $description,

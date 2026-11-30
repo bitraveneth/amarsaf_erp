@@ -11,8 +11,6 @@ use App\Models\InvoiceItem;
 use App\Models\JournalEntry;
 use App\Models\JournalEntryLine;
 use App\Models\LogisticsBill;
-use App\Services\ProductionVarianceService;
-use App\Models\LedgerEntry;
 use App\Models\ProductionRun;
 use App\Models\PurchaseBill;
 use App\Models\SalaryDistribution;
@@ -25,7 +23,8 @@ class FinancialReportExportService
 {
     public function __construct(
         protected HierarchicalReportService $reports,
-        protected IncomeStatementPresenter $presenter
+        protected IncomeStatementPresenter $presenter,
+        protected CashFlowReportService $cashFlow
     ) {
     }
 
@@ -44,18 +43,26 @@ class FinancialReportExportService
             $to
         );
 
-        $rows = collect([
-            ['Income statement', 'Amount (' . $currencyCode . ')', '% of income'],
-            ['Period', $periodLabel, ''],
-            ['', '', ''],
-        ]);
+        $typeLabels = [
+            'revenue' => 'Income',
+            'cogs' => 'COGS',
+            'opex' => 'Expense',
+        ];
+
+        $rows = collect();
 
         foreach ($presentation['rows'] as $row) {
+            $kind = $row['type'] ?? '';
+            $sectionKey = $row['section_key'] ?? '';
             $indent = str_repeat('  ', (int) ($row['indent'] ?? 0));
-            $label = $indent . ($row['code'] ? $row['code'] . ' ' : '') . ($row['label'] ?? '');
+            $typeLabel = $kind === 'milestone'
+                ? 'Result'
+                : ($typeLabels[$sectionKey] ?? '—');
 
             $rows->push([
-                $label,
+                (string) ($row['code'] ?? ''),
+                $indent . (string) ($row['label'] ?? ''),
+                $typeLabel,
                 $row['amount_display'] ?? '',
                 $row['pct_display'] ?? '',
             ]);
@@ -300,56 +307,32 @@ class FinancialReportExportService
     public function balanceSheet(Request $request): Collection
     {
         $asOf = $this->resolveAsOf($request);
-        $endOfDay = $asOf->copy()->endOfDay();
-
-        $entries = LedgerEntry::where('created_at', '<=', $endOfDay)->get();
-
-        $balances = [];
-        foreach ($entries as $entry) {
-            $account = $entry->account;
-            if (! isset($balances[$account])) {
-                $balances[$account] = 0;
-            }
-            $balances[$account] += $entry->debit - $entry->credit;
-        }
-
-        $assetsAccounts = Account::where('type', 'asset')->pluck('name')->all() ?: ['Bank', 'Accounts Receivable', 'Input VAT'];
-        $liabilityAccounts = Account::where('type', 'liability')->pluck('name')->all() ?: ['Accounts Payable', 'VAT Payable', 'Agent Advances', 'Commission Payable'];
-
-        $assets = [];
-        $liabilities = [];
-
-        foreach ($balances as $account => $amount) {
-            if (in_array($account, $assetsAccounts, true)) {
-                $assets[$account] = $amount;
-            } elseif (in_array($account, $liabilityAccounts, true)) {
-                $liabilities[$account] = $amount * -1;
-            }
-        }
-
-        $totalAssets = array_sum($assets);
-        $totalLiabilities = array_sum($liabilities);
-        $equity = $totalAssets - $totalLiabilities;
+        $sheet = $this->reports->balanceSheet($asOf);
 
         $rows = collect([
             ['Section', 'Account', 'Amount'],
-            ['Assets', '', ''],
         ]);
 
-        foreach ($assets as $account => $amount) {
-            $rows->push(['Assets', $account, $this->money($amount)]);
+        foreach (['assets' => 'Assets', 'liabilities' => 'Liabilities', 'equity' => 'Equity'] as $key => $label) {
+            $section = $sheet['sections'][$key] ?? ['rows' => collect(), 'total' => 0.0];
+            $rows->push([$label, '', '']);
+
+            foreach ($section['rows'] as $row) {
+                $indent = str_repeat('  ', max(0, (int) ($row['level'] ?? 0)));
+                $name = $indent.($row['code'] ? $row['code'].' ' : '').($row['name'] ?? '');
+                $rows->push([
+                    $label,
+                    $name,
+                    $this->money((float) ($row['amount'] ?? 0)),
+                ]);
+            }
+
+            $rows->push(['', 'Total '.$label, $this->money((float) ($section['total'] ?? 0))]);
         }
 
-        $rows->push(['', 'Total assets', $this->money($totalAssets)]);
-        $rows->push(['Liabilities', '', '']);
-
-        foreach ($liabilities as $account => $amount) {
-            $rows->push(['Liabilities', $account, $this->money($amount)]);
-        }
-
-        $rows->push(['', 'Total liabilities', $this->money($totalLiabilities)]);
-        $rows->push(['Equity', 'Owner equity', $this->money($equity)]);
         $rows->push(['', '', '']);
+        $rows->push(['Total assets', '', $this->money((float) ($sheet['total_assets'] ?? 0))]);
+        $rows->push(['Total liabilities + equity', '', $this->money((float) ($sheet['total_liabilities_equity'] ?? 0))]);
         $rows->push(['As of', $asOf->format('d M Y'), '']);
 
         return $rows->values();
@@ -358,39 +341,30 @@ class FinancialReportExportService
     public function cashFlow(Request $request): Collection
     {
         [$from, $to] = $this->resolvePeriod($request);
+        $report = $this->cashFlow->report($from, $to);
 
-        $bankAccounts = Account::where('type', 'asset')
-            ->where(function ($query) {
-                $query->where('name', 'like', '%Bank%')
-                    ->orWhere('name', 'like', '%Cash%')
-                    ->orWhere('code', 'like', '10%');
-            })
-            ->pluck('name')
+        $accountNames = collect($report['byAccount'] ?? [])
+            ->map(fn (array $row) => $row['account']->name ?? null)
+            ->filter()
+            ->values()
             ->all();
-
-        $entries = LedgerEntry::whereIn('account', $bankAccounts ?: ['Bank'])
-            ->whereBetween('created_at', [$from, $to])
-            ->get();
-
-        $cashIn = (float) $entries->sum('debit');
-        $cashOut = (float) $entries->sum('credit');
-        $net = $cashIn - $cashOut;
 
         $rows = collect([
             ['Line', 'Amount'],
-            ['Cash inflows', $this->money($cashIn)],
-            ['Cash outflows', $this->money($cashOut)],
-            ['Net cash movement', $this->money($net)],
+            ['Cash inflows', $this->money((float) ($report['cashIn'] ?? 0))],
+            ['Cash outflows', $this->money((float) ($report['cashOut'] ?? 0))],
+            ['Net cash movement', $this->money((float) ($report['net'] ?? 0))],
+            ['Opening cash', $this->money((float) ($report['openingBalance'] ?? 0))],
+            ['Closing cash', $this->money((float) ($report['closingBalance'] ?? 0))],
             ['', ''],
-            ['Period', $from->format('d M Y') . ' – ' . $to->format('d M Y')],
-            ['Accounts', implode(', ', $bankAccounts ?: ['Bank'])],
+            ['Period', $from->format('d M Y').' – '.$to->format('d M Y')],
+            ['Accounts', $accountNames !== [] ? implode(', ', $accountNames) : '—'],
         ]);
 
-        foreach ($entries->groupBy('account') as $account => $group) {
-            $in = (float) $group->sum('debit');
-            $out = (float) $group->sum('credit');
-            $rows->push([$account . ' (in)', $this->money($in)]);
-            $rows->push([$account . ' (out)', $this->money($out)]);
+        foreach ($report['byAccount'] ?? [] as $row) {
+            $name = $row['account']->name ?? '—';
+            $rows->push([$name.' (in)', $this->money((float) ($row['cash_in'] ?? 0))]);
+            $rows->push([$name.' (out)', $this->money((float) ($row['cash_out'] ?? 0))]);
         }
 
         return $rows->values();
@@ -708,20 +682,6 @@ class FinancialReportExportService
                 $this->money((float) $group->avg('material_unit_cost')),
             ];
         })->values();
-    }
-
-    public function productionVariance(Request $request): Collection
-    {
-        [$from, $to] = $this->resolvePeriod($request);
-        $rows = app(ProductionVarianceService::class)->report($from, $to);
-
-        return $rows->map(fn (array $row) => [
-            $row['product_name'] ?? '—',
-            $row['run_id'] ?? '—',
-            $this->money($row['standard_unit_cost'] ?? 0),
-            $this->money($row['actual_unit_cost'] ?? 0),
-            $this->money($row['variance_total'] ?? 0),
-        ]);
     }
 
     public function payrollSummary(Request $request): Collection

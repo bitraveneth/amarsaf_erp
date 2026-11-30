@@ -14,7 +14,6 @@ class BillOfMaterial extends Model
         'name',
         'is_active',
         'notes',
-        'material_unit_cost',
     ];
 
     public function product()
@@ -34,7 +33,6 @@ class BillOfMaterial extends Model
 
     public function computedMaterialUnitCost(): ?float
     {
-        // LOCAL-PENDING-PUSH: ignore manual override; sum WAC-based line costs — keep on next push.
         $this->loadMissing('items');
 
         $total = $this->items->sum(function (BomItem $item) {

@@ -16,6 +16,12 @@
     </div>
 
 
+    @if(session('status'))
+        <div class="rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-800 dark:border-success-500/30 dark:bg-success-500/10 dark:text-success-300">
+            {{ session('status') }}
+        </div>
+    @endif
+
     @if($errors->any())
         <div class="rounded-xl border border-error-200 bg-error-50 px-4 py-3 text-sm text-error-700 dark:border-error-500/40 dark:bg-error-500/10 dark:text-error-300">
             <p class="font-semibold">Please fix the following:</p>
@@ -24,6 +30,91 @@
                     <li>{{ $error }}</li>
                 @endforeach
             </ul>
+        </div>
+    @endif
+
+    @if($canManageCredentials ?? false)
+        <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-theme-sm dark:border-gray-800 dark:bg-gray-900">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-semibold text-gray-900 dark:text-white">Login credentials</h2>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        Change email and/or set a new password. Users can also self-serve via Profile and Forgot password.
+                    </p>
+                </div>
+                @if($user->hasRole('super_admin'))
+                    <span class="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                        Super admin account
+                    </span>
+                @endif
+            </div>
+
+            <form method="POST" action="{{ route('admin.users.credentials.update', $user) }}" class="mt-5 space-y-4" x-data="{ emailChanged: false }">
+                @csrf
+                @method('PATCH')
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="sm:col-span-2">
+                        <label for="credential_email" class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Email</label>
+                        <input
+                            id="credential_email"
+                            type="email"
+                            name="email"
+                            value="{{ old('email', $user->email) }}"
+                            required
+                            @input="emailChanged = $event.target.value.trim().toLowerCase() !== @js(strtolower($user->email))"
+                            class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                        >
+                        @error('email')<p class="mt-1 text-sm text-error-600">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label for="credential_password" class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">New password</label>
+                        <input
+                            id="credential_password"
+                            type="password"
+                            name="password"
+                            autocomplete="new-password"
+                            minlength="8"
+                            placeholder="Leave blank to keep current"
+                            class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                        >
+                        @error('password')<p class="mt-1 text-sm text-error-600">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label for="credential_password_confirmation" class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Confirm password</label>
+                        <input
+                            id="credential_password_confirmation"
+                            type="password"
+                            name="password_confirmation"
+                            autocomplete="new-password"
+                            minlength="8"
+                            placeholder="Repeat new password"
+                            class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                        >
+                    </div>
+                </div>
+
+                @if((int) auth()->id() !== (int) $user->id)
+                    <label x-show="emailChanged" x-cloak class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                        <input type="checkbox" name="confirm_email_change" value="1" class="mt-0.5 h-4 w-4 rounded border-amber-300 text-brand-600 focus:ring-brand-500/30">
+                        <span>I confirm changing this user’s login email. They must use the new address next time.</span>
+                    </label>
+                    @error('confirm_email_change')<p class="text-sm text-error-600">{{ $message }}</p>@enderror
+                @endif
+
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4 dark:border-gray-800">
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Minimum 8 characters. Share the new password securely — it is not emailed automatically.</p>
+                    <button type="submit" class="erp-btn-primary !px-3.5 !py-2 !text-sm">
+                        Save login credentials
+                    </button>
+                </div>
+            </form>
+        </section>
+    @else
+        <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50/70 px-4 py-3 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-800/40 dark:text-gray-300">
+            You can manage this user’s roles below. Only Super Admin can change Super Admin login credentials; Admin can reset non–super-admin accounts.
         </div>
     @endif
 

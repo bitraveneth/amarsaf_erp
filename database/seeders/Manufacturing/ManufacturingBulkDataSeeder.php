@@ -63,9 +63,13 @@ class ManufacturingBulkDataSeeder extends Seeder
         $confirmerUserId = optional($warehouseUser ?: $adminUser)->id;
 
         $bomCosts = BillOfMaterial::query()
+            ->with('items')
             ->whereIn('product_id', $products->pluck('id'))
             ->where('is_active', true)
-            ->pluck('material_unit_cost', 'product_id');
+            ->get()
+            ->mapWithKeys(fn (BillOfMaterial $bom) => [
+                $bom->product_id => $bom->computedMaterialUnitCost(),
+            ]);
 
         $lines = ['Line 1', 'Line 2', 'Line 3'];
         $shifts = ['Morning', 'Evening', 'Night'];

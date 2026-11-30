@@ -15,7 +15,7 @@ class IncomeStatementPresenter
     /** @var array<int, string> */
     protected array $allGroupCodes = [
         '4100', '4200',
-        '5100', '5200', '5300', '5400',
+        '5100',
         '6100', '6200', '6300',
     ];
 
@@ -307,9 +307,6 @@ class IncomeStatementPresenter
             $statement['manufacturing']['rows'] ?? collect(),
             [
                 ['code' => '5100', 'label' => 'Direct material cost'],
-                ['code' => '5200', 'label' => 'Direct labor cost'],
-                ['code' => '5300', 'label' => 'Manufacturing overhead'],
-                ['code' => '5400', 'label' => 'Inventory adjustment'],
             ],
             (float) ($statement['manufacturingCost'] ?? 0),
             true
@@ -378,7 +375,7 @@ class IncomeStatementPresenter
 
         $netProfit = (float) ($statement['netProfit'] ?? 0);
         $rows[] = $this->milestoneRow(
-            'Net profit' . ($netProfit < 0 ? ' (Loss)' : ''),
+            'Net profit' . ($netProfit < 0 ? ' (loss)' : ''),
             $netProfit,
             $netRevenue,
             'net'
@@ -594,12 +591,18 @@ class IncomeStatementPresenter
         bool $isCost
     ): array {
         $displayAmount = $isCost ? abs($amount) : $amount;
+        $rootCode = match ($sectionKey) {
+            'revenue' => '4000',
+            'cogs' => '5000',
+            'opex' => '6000',
+            default => null,
+        };
 
         return [
             'type' => 'section',
             'section_key' => $sectionKey,
             'group_code' => null,
-            'code' => null,
+            'code' => $rootCode,
             'label' => $title,
             'amount' => $displayAmount,
             'amount_display' => $this->formatAmount($displayAmount, $isCost),
@@ -672,7 +675,7 @@ class IncomeStatementPresenter
             'section_key' => $sectionKey,
             'group_code' => $groupCode,
             'code' => $line['code'] ?? '',
-            'label' => $line['name'] ?? '',
+            'label' => $this->sentenceCase((string) ($line['name'] ?? '')),
             'slug' => $slug,
             'amount' => $displayAmount,
             'amount_display' => $this->formatAmount($displayAmount, $isCost),
@@ -722,6 +725,42 @@ class IncomeStatementPresenter
         }
 
         return number_format($amount, 2);
+    }
+
+    /**
+     * Normalize COA Title Case names to sentence case for the statement tree.
+     * Keeps known short acronyms intact (VAT, COGS, OpEx, etc.).
+     */
+    protected function sentenceCase(string $value): string
+    {
+        $value = trim($value);
+        if ($value === '') {
+            return $value;
+        }
+
+        $lower = mb_strtolower($value, 'UTF-8');
+        $sentence = mb_strtoupper(mb_substr($lower, 0, 1, 'UTF-8'), 'UTF-8')
+            . mb_substr($lower, 1, null, 'UTF-8');
+
+        return preg_replace_callback(
+            '/\b(vat|cogs|opex|sku|mrp|gl|pl|ar|ap|pod|grn|bom)\b/iu',
+            static fn (array $m) => match (mb_strtolower($m[1], 'UTF-8')) {
+                'opex' => 'OpEx',
+                'cogs' => 'COGS',
+                'vat' => 'VAT',
+                'sku' => 'SKU',
+                'mrp' => 'MRP',
+                'gl' => 'GL',
+                'pl' => 'P&L',
+                'ar' => 'AR',
+                'ap' => 'AP',
+                'pod' => 'POD',
+                'grn' => 'GRN',
+                'bom' => 'BOM',
+                default => $m[1],
+            },
+            $sentence
+        ) ?? $sentence;
     }
 
     protected function formatVariance(float $variance, bool $isCost): string

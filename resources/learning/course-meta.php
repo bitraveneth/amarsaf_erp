@@ -11,6 +11,7 @@ return [
         'outcomes' => [
             ['en' => 'Map the full buy → make → sell → bill cycle', 'bn' => 'কিনুন → তৈরি → বিক্রি → বিল পুরো চক্র বুঝুন'],
             ['en' => 'Know which ERP screen comes next in each chain', 'bn' => 'প্রতিটি ধারায় পরের ERP স্ক্রিন চিনুন'],
+            ['en' => 'Know to finish Money setup before the first live receipt', 'bn' => 'প্রথম লাইভ রসিদের আগে Money setup শেষ করতে জানুন'],
             ['en' => 'Spot where stock, revenue, and cash actually change', 'bn' => 'স্টক, আয় ও নগদ কোথায় বদলায় তা চিনুন'],
         ],
     ],
@@ -102,6 +103,15 @@ return [
         'outcomes' => [
             ['en' => 'Issue invoices and post receipts', 'bn' => 'ইনভয়েস ইস্যু ও রসিদ পোস্ট'],
             ['en' => 'Handle VAT, withholding, bank reconciliation, and supplier bills', 'bn' => 'VAT, উৎসে কর, ব্যাংক মিলকরণ ও সাপ্লায়ার বিল পরিচালনা'],
+        ],
+    ],
+    'money-setup' => [
+        'track' => ['en' => 'Finance', 'bn' => 'অর্থ'],
+        'level' => ['en' => 'Beginner', 'bn' => 'প্রাথমিক'],
+        'duration_min' => 12,
+        'outcomes' => [
+            ['en' => 'Stand up COA money homes and Payment methods on a fresh live company', 'bn' => 'নতুন লাইভ কোম্পানিতে COA টাকার ঘর ও Payment methods চালু করুন'],
+            ['en' => 'Know that Received into / Paid from is the only ledger choice on money documents', 'bn' => 'টাকার ডকুমেন্টে Received into / Paid fromই একমাত্র লেজার পছন্দ'],
         ],
     ],
     'accounting-health-check' => [

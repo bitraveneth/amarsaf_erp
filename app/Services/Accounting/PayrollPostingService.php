@@ -79,10 +79,20 @@ class PayrollPostingService
             return 'salary_payable';
         }
 
-        if ($paymentType === 'cash') {
-            return $distribution->payment_account_key ?: 'cash_in_hand';
+        $distribution->loadMissing('paymentInstrument.account');
+        if ($distribution->paymentInstrument?->ledgerSlug()) {
+            return $distribution->paymentInstrument->ledgerSlug();
         }
 
-        return $distribution->payment_account_key ?: 'bank_default';
+        $key = $distribution->payment_account_key;
+        if ($key === 'bank_default') {
+            $key = 'bank_brac';
+        }
+
+        if ($paymentType === 'cash') {
+            return $key ?: 'cash_in_hand';
+        }
+
+        return $key ?: 'bank_default';
     }
 }

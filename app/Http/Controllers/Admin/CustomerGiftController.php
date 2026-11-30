@@ -9,14 +9,18 @@ use App\Models\CustomerGift;
 use App\Models\Employee;
 use App\Models\LedgerEntry;
 use App\Services\Accounting\AccountingService;
+use App\Services\Accounting\PaymentInstrumentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class CustomerGiftController extends Controller
 {
-    public function __construct(protected AccountingService $accounting)
-    {
+    public function __construct(
+        protected AccountingService $accounting,
+        protected PaymentInstrumentService $paymentInstruments
+    ) {
     }
 
     public function index(Request $request)
@@ -50,14 +54,19 @@ class CustomerGiftController extends Controller
     {
         $agents = Agent::orderBy('name')->get();
         $employees = Employee::orderBy('name')->get();
+        $defaultInstrument = $this->paymentInstruments->defaultInstrument();
 
         return view('admin.crm.gifts.create', [
             'gift' => new CustomerGift([
                 'date' => Carbon::today(),
                 'status' => CustomerGift::STATUS_PLANNED,
+                'payment_instrument_id' => $defaultInstrument?->id,
+                'payment_account_key' => $defaultInstrument?->slug ?? 'bank_default',
             ]),
             'agents' => $agents,
             'employees' => $employees,
+            'paymentCategories' => $this->paymentInstruments->categoriesForDepositSelect(),
+            'defaultPaymentInstrumentId' => $defaultInstrument?->id,
         ]);
     }
 
@@ -81,8 +90,15 @@ class CustomerGiftController extends Controller
     {
         $agents = Agent::orderBy('name')->get();
         $employees = Employee::orderBy('name')->get();
+        $defaultInstrument = $this->paymentInstruments->defaultInstrument();
 
-        return view('admin.crm.gifts.edit', compact('gift', 'agents', 'employees'));
+        return view('admin.crm.gifts.edit', [
+            'gift' => $gift,
+            'agents' => $agents,
+            'employees' => $employees,
+            'paymentCategories' => $this->paymentInstruments->categoriesForDepositSelect(),
+            'defaultPaymentInstrumentId' => $gift->payment_instrument_id ?: $defaultInstrument?->id,
+        ]);
     }
 
     public function update(Request $request, CustomerGift $gift)
@@ -117,7 +133,7 @@ class CustomerGiftController extends Controller
 
     protected function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'agent_id' => 'required|exists:agents,id',
             'employee_id' => 'nullable|exists:employees,id',
             'date' => 'required|date',
@@ -127,7 +143,19 @@ class CustomerGiftController extends Controller
             'amount' => 'nullable|numeric|min:0',
             'campaign_code' => 'nullable|string|max:100',
             'status' => 'required|in:planned,given,cancelled',
+            'payment_instrument_id' => [
+                'nullable',
+                Rule::exists('payment_instruments', 'id')->where(fn ($q) => $q->where('is_active', true)),
+            ],
         ]);
+
+        [$instrumentId, $accountKey] = $this->paymentInstruments->resolveDeposit(
+            isset($data['payment_instrument_id']) ? (int) $data['payment_instrument_id'] : null
+        );
+        $data['payment_instrument_id'] = $instrumentId;
+        $data['payment_account_key'] = $accountKey;
+
+        return $data;
     }
 
     protected function syncLedgerEntries(CustomerGift $gift): void
@@ -139,13 +167,16 @@ class CustomerGiftController extends Controller
         }
 
         $description = $this->ledgerDescription($gift);
+        $gift->loadMissing('paymentInstrument.account');
+        $depositKey = $gift->paymentInstrument?->ledgerSlug()
+            ?: ($gift->payment_account_key ?: 'bank_default');
 
         $this->accounting->post(
             'customer_gift',
             Carbon::parse($gift->date),
             [
                 ['account_key' => 'selling_distribution', 'debit' => $gift->amount, 'credit' => 0],
-                ['account_key' => 'bank_default', 'debit' => 0, 'credit' => $gift->amount],
+                ['account_key' => $depositKey, 'debit' => 0, 'credit' => $gift->amount],
             ],
             [
                 'description' => $description,

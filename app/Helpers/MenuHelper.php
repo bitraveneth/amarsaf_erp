@@ -499,7 +499,7 @@ class MenuHelper
                         'subItems' => [
                             ['name' => 'Inventory dashboard', 'path' => '/admin/inventory', 'permission' => 'inventory.manage'],
                             ['name' => 'Material stock', 'path' => '/admin/inventory/materials', 'permission' => 'inventory.manage'],
-                            ['name' => 'Low stock', 'path' => '/admin/inventory/low-stock', 'permission' => 'inventory.manage'],
+                            ['name' => 'Low stock', 'path' => '/admin/reports/low-stock', 'permission' => 'inventory.manage'],
                             ['name' => 'MRP suggestions', 'path' => '/admin/mrp', 'permission' => 'inventory.manage'],
                             ['name' => 'Stock movements', 'path' => '/admin/stock/movements', 'permission' => 'inventory.manage'],
                             ['name' => 'Transfers', 'path' => '/admin/stock/transfers', 'permission' => 'inventory.manage'],
@@ -596,9 +596,7 @@ class MenuHelper
                             ['name' => 'Operations hub', 'path' => '/admin/reports/operations', 'permission' => 'reports.view'],
                             ['name' => 'Inventory valuation', 'path' => '/admin/reports/inventory-valuation', 'permission' => 'reports.view'],
                             ['name' => 'Production reports', 'path' => '/admin/reports/production-summary', 'permission' => 'reports.view'],
-                            ['name' => 'Production variance', 'path' => '/admin/reports/production-variance', 'permission' => 'reports.view'],
                             ['name' => 'Batch traceability', 'path' => '/admin/reports/batch-trace', 'permission' => 'reports.view'],
-                            ['name' => 'Manufacturing schedule', 'path' => '/admin/reports/manufacturing-schedule', 'permission' => 'reports.view'],
                         ],
                     ],
                     [
@@ -840,9 +838,7 @@ class MenuHelper
                 if ($itemName === 'inventory & production') {
                     $subItems = collect($item['subItems'] ?? []);
                     foreach ([
-                        ['name' => 'Manufacturing schedule', 'path' => '/admin/reports/manufacturing-schedule', 'permission' => 'reports.view'],
                         ['name' => 'Batch traceability', 'path' => '/admin/reports/batch-trace', 'permission' => 'reports.view'],
-                        ['name' => 'Production variance', 'path' => '/admin/reports/production-variance', 'permission' => 'reports.view'],
                     ] as $link) {
                         $subItems->push($link);
                     }
@@ -871,7 +867,7 @@ class MenuHelper
                 if ($itemName === 'inventory') {
                     $subItems = collect($item['subItems'] ?? []);
                     foreach ([
-                        ['name' => 'Low stock', 'path' => '/admin/inventory/low-stock', 'permission' => 'inventory.manage'],
+                        ['name' => 'Low stock', 'path' => '/admin/reports/low-stock', 'permission' => 'inventory.manage'],
                         ['name' => 'MRP suggestions', 'path' => '/admin/mrp', 'permission' => 'inventory.manage'],
                     ] as $link) {
                         $subItems->push($link);

@@ -6167,7 +6167,6 @@ class SystemCalculationTest extends TestCase
             $table->string('name')->nullable();
             $table->boolean('is_active')->default(true);
             $table->text('notes')->nullable();
-            $table->decimal('material_unit_cost', 14, 4)->nullable();
             $table->timestamps();
         });
 

@@ -209,10 +209,13 @@ class SalesDemoTimelineBuilder
                     ]
                 );
 
-                $materialUnitCost = (float) BillOfMaterial::query()
+                $activeBom = BillOfMaterial::query()
+                    ->with('items')
                     ->where('product_id', $product->id)
                     ->where('is_active', true)
-                    ->value('material_unit_cost');
+                    ->orderByDesc('id')
+                    ->first();
+                $materialUnitCost = (float) ($activeBom?->computedMaterialUnitCost() ?? 0);
 
                 if ($materialUnitCost <= 0) {
                     $materialUnitCost = (float) $product->standard_cost * 0.55;

@@ -7,19 +7,23 @@ use App\Models\Agent;
 use App\Models\AgentAdvance;
 use App\Models\JournalEntry;
 use App\Services\Accounting\AccountingService;
+use App\Services\Accounting\PaymentInstrumentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AgentAdvanceController extends Controller
 {
-    public function __construct(protected AccountingService $accounting)
-    {
+    public function __construct(
+        protected AccountingService $accounting,
+        protected PaymentInstrumentService $paymentInstruments
+    ) {
     }
 
     public function index(Request $request)
     {
-        $advances = AgentAdvance::with('agent')
+        $advances = AgentAdvance::with(['agent', 'paymentInstrument.account'])
             ->when($request->query('agent_id'), function ($query, $agentId) {
                 $query->where('agent_id', $agentId);
             })
@@ -46,7 +50,7 @@ class AgentAdvanceController extends Controller
 
     public function show(AgentAdvance $advance)
     {
-        $advance->load(['agent', 'applications.invoice']);
+        $advance->load(['agent', 'applications.invoice', 'paymentInstrument.account']);
 
         $journal = JournalEntry::with('lines.account')
             ->where('source_type', AgentAdvance::class)
@@ -54,7 +58,7 @@ class AgentAdvanceController extends Controller
             ->latest('id')
             ->first();
 
-        $agentAdvances = AgentAdvance::with(['applications.invoice'])
+        $agentAdvances = AgentAdvance::with(['applications.invoice', 'paymentInstrument.account'])
             ->when($advance->agent_id, fn ($query) => $query->where('agent_id', $advance->agent_id), fn ($query) => $query->whereKey($advance->id))
             ->orderBy('advanced_at')
             ->orderBy('id')
@@ -67,6 +71,7 @@ class AgentAdvanceController extends Controller
                 'current' => $item->id === $advance->id,
                 'event' => 'Advance received',
                 'detail' => collect([
+                    $item->depositLabel(),
                     $item->payment_method ? ucfirst(str_replace('_', ' ', $item->payment_method)) : null,
                     $item->reference,
                 ])->filter()->implode(' · '),
@@ -102,8 +107,14 @@ class AgentAdvanceController extends Controller
     {
         $agents = Agent::orderBy('name')->get();
         $selectedAgent = $request->query('agent_id');
+        $defaultInstrument = $this->paymentInstruments->defaultInstrument();
 
-        return view('admin.agent-advances.create', compact('agents', 'selectedAgent'));
+        return view('admin.agent-advances.create', [
+            'agents' => $agents,
+            'selectedAgent' => $selectedAgent,
+            'paymentCategories' => $this->paymentInstruments->categoriesForDepositSelect(),
+            'defaultPaymentInstrumentId' => $defaultInstrument?->id,
+        ]);
     }
 
     public function store(Request $request)
@@ -112,19 +123,30 @@ class AgentAdvanceController extends Controller
             'agent_id' => 'required|exists:agents,id',
             'amount' => 'required|numeric|min:0.01',
             'advanced_at' => 'required|date',
+            'payment_instrument_id' => [
+                'nullable',
+                Rule::exists('payment_instruments', 'id')->where(fn ($q) => $q->where('is_active', true)),
+            ],
             'payment_method' => 'nullable|in:cash,bkash,bank_transfer,cheque',
             'reference' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
             'redirect' => 'nullable|string|in:commission,commercial',
         ]);
 
-        DB::transaction(function () use ($data) {
+        // Allow null (tests / API) — fall back to default deposit instrument.
+        [$instrumentId, $accountKey, $depositKey] = $this->paymentInstruments->resolveDeposit(
+            isset($data['payment_instrument_id']) ? (int) $data['payment_instrument_id'] : null
+        );
+
+        DB::transaction(function () use ($data, $instrumentId, $accountKey, $depositKey) {
             $advance = AgentAdvance::create([
                 'agent_id' => $data['agent_id'],
                 'amount' => $data['amount'],
                 'applied_amount' => 0,
                 'advanced_at' => $data['advanced_at'],
                 'payment_method' => $data['payment_method'] ?? null,
+                'payment_account_key' => $accountKey,
+                'payment_instrument_id' => $instrumentId,
                 'reference' => $data['reference'] ?? null,
                 'notes' => $data['notes'] ?? null,
                 'status' => 'open',
@@ -134,12 +156,13 @@ class AgentAdvanceController extends Controller
             $description = $this->advanceLedgerDescription($advance, $agent);
             $entryDate = Carbon::parse($advance->advanced_at);
 
+            // Agent prepaid the company: Dr bank (cash in), Cr Agent Advances (liability).
             $this->accounting->post(
                 'agent_advance',
                 $entryDate,
                 [
-                    ['account_key' => 'bank_default', 'debit' => $advance->amount, 'credit' => 0],
-                    ['account' => 'Agent Advances', 'debit' => 0, 'credit' => $advance->amount],
+                    ['account_key' => $depositKey, 'debit' => $advance->amount, 'credit' => 0],
+                    ['account_key' => 'agent_advances', 'debit' => 0, 'credit' => $advance->amount],
                 ],
                 [
                     'description' => $description,
@@ -163,6 +186,6 @@ class AgentAdvanceController extends Controller
     {
         $date = Carbon::parse($advance->advanced_at)->toDateString();
 
-        return 'Agent advance #' . $advance->id . ' from ' . $agent->name . ' on ' . $date;
+        return 'Agent advance #'.$advance->id.' from '.$agent->name.' on '.$date;
     }
 }

@@ -25,7 +25,7 @@ flowchart TD
 |---|---|---|
 | View all stock | Inventory → Inventory dashboard | `/admin/inventory` |
 | Material stock only | Inventory → Material stock | `/admin/inventory/materials` |
-| Low stock alerts | Inventory → Low stock | `/admin/inventory/low-stock` |
+| Low stock alerts | Inventory → Low stock | `/admin/reports/low-stock` |
 | Reorder suggestions | Inventory → MRP suggestions | `/admin/mrp` |
 | Move stock | Inventory → Transfers | `/admin/stock/transfers` |
 | Fix quantity | Inventory → Inventory adjustments | `/admin/stock/audit` |

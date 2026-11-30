@@ -23,6 +23,8 @@ class CustomerGift extends Model
         'amount',
         'campaign_code',
         'status',
+        'payment_account_key',
+        'payment_instrument_id',
     ];
 
     protected $casts = [
@@ -33,6 +35,11 @@ class CustomerGift extends Model
     public function agent()
     {
         return $this->belongsTo(Agent::class);
+    }
+
+    public function paymentInstrument()
+    {
+        return $this->belongsTo(PaymentInstrument::class);
     }
 
     public function employee()

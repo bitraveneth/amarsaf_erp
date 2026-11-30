@@ -24,6 +24,7 @@ class SalaryDistribution extends Model
         'payment_method',
         'payment_type',
         'payment_account_key',
+        'payment_instrument_id',
         'document_path',
         'remarks',
     ];
@@ -47,6 +48,11 @@ class SalaryDistribution extends Model
     public function journalEntry()
     {
         return $this->belongsTo(JournalEntry::class);
+    }
+
+    public function paymentInstrument(): BelongsTo
+    {
+        return $this->belongsTo(PaymentInstrument::class);
     }
 }
 

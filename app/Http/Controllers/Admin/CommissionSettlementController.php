@@ -6,32 +6,43 @@ use App\Http\Controllers\Controller;
 use App\Models\Agent;
 use App\Models\AgentCommissionSettlement;
 use App\Services\Accounting\AccountingService;
+use App\Services\Accounting\PaymentInstrumentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Support\CommissionCalculator;
+use Illuminate\Validation\Rule;
 
 class CommissionSettlementController extends Controller
 {
-    public function __construct(protected AccountingService $accounting)
-    {
+    public function __construct(
+        protected AccountingService $accounting,
+        protected PaymentInstrumentService $paymentInstruments
+    ) {
     }
 
     public function index(Request $request)
     {
         $month = $request->query('month')
-            ? Carbon::parse($request->query('month') . '-01')
+            ? Carbon::parse($request->query('month').'-01')
             : Carbon::now()->startOfMonth();
 
         $from = $month->copy()->startOfMonth();
         $to = $month->copy()->endOfMonth();
 
-        $settlements = AgentCommissionSettlement::with('agent')
+        $settlements = AgentCommissionSettlement::with(['agent', 'paymentInstrument.account'])
             ->whereBetween('period_start', [$from, $to])
             ->orderBy('agent_id')
             ->get();
 
-        return view('admin.agents.settlements', compact('settlements', 'month'));
+        $defaultInstrument = $this->paymentInstruments->defaultInstrument();
+
+        return view('admin.agents.settlements', [
+            'settlements' => $settlements,
+            'month' => $month,
+            'paymentCategories' => $this->paymentInstruments->categoriesForDepositSelect(),
+            'defaultPaymentInstrumentId' => $defaultInstrument?->id,
+        ]);
     }
 
     public function generate(Request $request)
@@ -106,6 +117,11 @@ class CommissionSettlementController extends Controller
             'status' => 'required|in:open,approved,paid',
             'payment_method' => 'nullable|in:cash,bkash,bank_transfer,cheque',
             'payment_reference' => 'nullable|string|max:255',
+            'payment_instrument_id' => [
+                Rule::requiredIf(fn () => $request->input('status') === 'paid'),
+                'nullable',
+                Rule::exists('payment_instruments', 'id')->where(fn ($q) => $q->where('is_active', true)),
+            ],
         ]);
 
         $workflow = ['open' => 0, 'approved' => 1, 'paid' => 2];
@@ -124,10 +140,17 @@ class CommissionSettlementController extends Controller
             }
 
             if ($data['status'] === 'paid') {
+                [$instrumentId, $accountKey, $depositKey] = $this->paymentInstruments->resolveDeposit(
+                    isset($data['payment_instrument_id']) ? (int) $data['payment_instrument_id'] : null
+                );
+
                 $this->ensurePaid(
                     $settlement,
                     $data['payment_method'] ?? 'bank_transfer',
-                    $data['payment_reference'] ?? null
+                    $data['payment_reference'] ?? null,
+                    $instrumentId,
+                    $accountKey,
+                    $depositKey
                 );
             }
 
@@ -172,20 +195,30 @@ class CommissionSettlementController extends Controller
         ])->save();
     }
 
-    protected function ensurePaid(AgentCommissionSettlement $settlement, string $paymentMethod, ?string $paymentReference): void
-    {
+    protected function ensurePaid(
+        AgentCommissionSettlement $settlement,
+        string $paymentMethod,
+        ?string $paymentReference,
+        ?int $instrumentId = null,
+        ?string $accountKey = null,
+        ?string $depositKey = null
+    ): void {
         if ($settlement->paid_at || (float) $settlement->commission_total <= 0) {
             return;
         }
 
-        $description = $this->settlementDescription($settlement) . ' payout';
+        if ($depositKey === null) {
+            [$instrumentId, $accountKey, $depositKey] = $this->paymentInstruments->resolveDeposit($instrumentId);
+        }
+
+        $description = $this->settlementDescription($settlement).' payout';
 
         $this->accounting->post(
             'commission_payment',
             Carbon::today(),
             [
                 ['account_key' => 'commission_payable', 'debit' => $settlement->commission_total, 'credit' => 0],
-                ['account_key' => 'bank_default', 'debit' => 0, 'credit' => $settlement->commission_total],
+                ['account_key' => $depositKey, 'debit' => 0, 'credit' => $settlement->commission_total],
             ],
             [
                 'description' => $description,
@@ -198,6 +231,8 @@ class CommissionSettlementController extends Controller
             'paid_at' => now()->toDateString(),
             'payment_method' => $paymentMethod,
             'payment_reference' => $paymentReference,
+            'payment_account_key' => $accountKey,
+            'payment_instrument_id' => $instrumentId,
         ])->save();
     }
 

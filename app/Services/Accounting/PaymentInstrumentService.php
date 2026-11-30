@@ -211,4 +211,68 @@ class PaymentInstrumentService
             ->when($exceptId, fn ($q) => $q->where('id', '!=', $exceptId))
             ->update(['is_default' => false]);
     }
+
+    public function defaultInstrument(?string $preferKind = PaymentMethodCategory::KIND_BANK): ?PaymentInstrument
+    {
+        $query = PaymentInstrument::query()
+            ->active()
+            ->with(['account', 'category']);
+
+        if ($preferKind) {
+            $preferred = (clone $query)
+                ->where('is_default', true)
+                ->whereHas('category', fn ($q) => $q->where('kind', $preferKind))
+                ->first();
+
+            if ($preferred) {
+                return $preferred;
+            }
+        }
+
+        return $query
+            ->where('is_default', true)
+            ->first()
+            ?? PaymentInstrument::query()
+                ->active()
+                ->ordered()
+                ->with(['account', 'category'])
+                ->first();
+    }
+
+    /**
+     * @return array{0: ?int, 1: string, 2: string} instrument id, stored account key, journal deposit key
+     */
+    public function resolveDeposit(?int $instrumentId): array
+    {
+        $instrument = null;
+
+        if ($instrumentId) {
+            $instrument = PaymentInstrument::with(['account', 'category'])->find($instrumentId);
+        }
+
+        if (! $instrument) {
+            $instrument = $this->defaultInstrument();
+        }
+
+        if (! $instrument) {
+            return [null, 'bank_default', 'bank_default'];
+        }
+
+        $depositKey = $instrument->ledgerSlug() ?: $instrument->slug ?: 'bank_default';
+
+        return [$instrument->id, $instrument->slug ?: 'bank_default', $depositKey];
+    }
+
+    /**
+     * Active payment categories with instruments for deposit dropdowns.
+     *
+     * @return \Illuminate\Support\Collection<int, PaymentMethodCategory>
+     */
+    public function categoriesForDepositSelect()
+    {
+        return PaymentMethodCategory::active()
+            ->ordered()
+            ->with(['instruments' => fn ($q) => $q->active()->ordered()->with('account')])
+            ->get();
+    }
 }

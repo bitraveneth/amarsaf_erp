@@ -20,6 +20,16 @@ export function registerPlStatement(Alpine) {
             expand.forEach((code) => {
                 this.expandedGroups[code] = true;
             });
+
+            // Browser print must show the full tree, not the collapsed screen state.
+            this._onBeforePrint = () => this.expandAll();
+            window.addEventListener('beforeprint', this._onBeforePrint);
+        },
+
+        destroy() {
+            if (this._onBeforePrint) {
+                window.removeEventListener('beforeprint', this._onBeforePrint);
+            }
         },
 
         isSectionOpen(key) {
@@ -61,6 +71,19 @@ export function registerPlStatement(Alpine) {
             }
 
             return this.isSectionOpen(sectionKey);
+        },
+
+        expandAll() {
+            (config.sectionKeys || ['revenue', 'cogs', 'opex']).forEach((key) => {
+                this.sections[key] = true;
+            });
+            (config.groupCodes || []).forEach((code) => {
+                this.expandedGroups[code] = true;
+            });
+        },
+
+        collapseAll() {
+            this.expandedGroups = {};
         },
     }));
 }

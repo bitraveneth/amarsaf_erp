@@ -7,6 +7,45 @@ Version tags follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [5.0.0] - 2026-12-01
+
+Major money / accounting UX release. Income statement redesigned for WAC+BOM operations, payment instruments on money flows, agent advances as liability, and classic manufacturing-account leftovers removed.
+
+### Added
+
+- Income statement tree UI (COA-style): real account codes, sentence-case labels, prior-period / last-year compare pills, print expand-all, print-friendly layout.
+- Richer income-statement PDF/CSV export columns: **Code · Line item · Type · Amount · % of income**.
+- Payment instrument select on receipts, agent advances, purchase/logistics bill payments, salary distributions, gifts, and campaigns (shared form component).
+- Migrations wiring `payment_instrument_id` onto receipts, agent advances, and money-out payment tables.
+- Agent advances reclassified as **liability** (migration + posting/UI copy).
+- Learning hub: money-setup deep content and path updates for payment methods / instruments.
+- User access screen polish for role/permission review.
+
+### Changed
+
+- Chart of accounts manufacturing root renamed **Cost of Goods Sold**; statement trees skip inactive leaves.
+- COA / balance-sheet hierarchical rows show account **codes** without a full IS-style redesign.
+- Low-stock navigation and KPIs point at `/admin/reports/low-stock` (inventory page removed).
+- BOM cost is WAC-computed only; override column dropped from `bill_of_materials`.
+- P&L COGS section expects material cost group (`5100`) only under WAC+BOM.
+- Production reports remain the ops drill-down for manufacturing/COGS drivers.
+
+### Removed
+
+- Manufacturing schedule report (route, view, menu, catalog).
+- Production variance report/service/export/menu/dashboard shortcut (not meaningful under locked WAC BOM).
+- Dead inventory low-stock page (`InventoryController::lowStock` + view).
+- Duplicate export slug `low-stock` (keep `low-stock-report`).
+- Unused classic manufacturing COA leaves deactivated: packing consumption (`51002`), direct labor (`52xx`), manufacturing overhead (`53xx`), opening/closing stock (`54xx`).
+- Config map for `packing_material_consumption`.
+
+### Notes for deploy
+
+- Branch: **`v5`**. Set `APP_VERSION=5.0.0`. See [`docs/v5-demo-deploy.md`](docs/v5-demo-deploy.md).
+- Run new December 2026 migrations (`migrate --force` on live; demo may `migrate:fresh --seed`).
+- After pull: `npm run build` (BOM + P&L JS/CSS), then heal checklist.
+- Dummy role users on live: set `SEED_USER_PASSWORD` / `SEED_PASSWORD_*` in `.env`, then seed `ProductionUsersSeeder` only — details in the V5 deploy guide.
+
 ## [4.2.0] - 2026-11-28
 
 Client-driven master-data and costing rules, COA opening balances, journal UX polish, and learning hub sync.

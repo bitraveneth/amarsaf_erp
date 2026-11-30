@@ -2,7 +2,7 @@
 
 return [
     'steps_extra' => [
-        ['title' => ['en' => 'Low stock alert', 'bn' => 'লো স্টক'], 'body' => ['en' => 'Review low stock and MRP suggestions before creating POs.', 'bn' => 'PO তৈরির আগে লো স্টক ও MRP দেখুন।'], 'path' => '/admin/inventory/low-stock'],
+        ['title' => ['en' => 'Low stock alert', 'bn' => 'লো স্টক'], 'body' => ['en' => 'Review low stock and MRP suggestions before creating POs.', 'bn' => 'PO তৈরির আগে লো স্টক ও MRP দেখুন।'], 'path' => '/admin/reports/low-stock'],
         ['title' => ['en' => 'Stock movements', 'bn' => 'স্টক মুভমেন্ট'], 'body' => ['en' => 'Audit trail of adjustments, write-offs, and corrections.', 'bn' => 'সমন্বয়, রাইট-অফ ও সংশোধনের অডিট ট্রেইল।'], 'path' => '/admin/stock/movements'],
     ],
     'examples_extra' => [

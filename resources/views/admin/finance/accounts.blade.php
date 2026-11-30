@@ -61,7 +61,8 @@
 
     @include('admin.finance.partials.accounts-type-cards')
 
-    <div class="erp-table-card"
+    <div
+        class="coa-tree {{ $isBalanceView ? 'coa-tree--balances' : 'coa-tree--structure' }}"
         x-data="{
             expanded: {},
             groupIds: @js($groupIds ?? []),
@@ -74,79 +75,48 @@
             collapseAll() { this.expanded = {}; },
         }"
     >
-        <div class="erp-table-card-header flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h2 class="erp-h3">Account tree</h2>
-                <p class="erp-caption">
+        <div class="coa-tree__header">
+            <div class="coa-tree__heading">
+                <h2 class="coa-tree__title">Account ledger tree</h2>
+                <p class="coa-tree__subtitle">
                     @if($isBalanceView)
-                        {{ $periodLabel }}
-                        · Net assets {{ $currencyCode }} {{ number_format($netAssets, 0) }}
+                        Code, name, type, and closing or period balance for the selected range.
                     @else
-                        Parent and child hierarchy
-                    @endif
-                    @if($selectedType)
-                        · {{ $typeLabels[$selectedType] ?? ucfirst($selectedType) }}
+                        Hierarchy only — switch to Balances to see amounts.
                     @endif
                 </p>
             </div>
-            <div class="flex flex-wrap gap-2">
-                <button type="button" class="erp-btn-secondary !px-3 !py-1.5 !text-sm" @click="expandAll()">Expand all</button>
-                <button type="button" class="erp-btn-secondary !px-3 !py-1.5 !text-sm" @click="collapseAll()">Collapse all</button>
+            <div class="coa-tree__controls" role="group" aria-label="Tree controls">
+                <button type="button" class="coa-tree__ctrl" @click="expandAll()">
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                    Expand all
+                </button>
+                <button type="button" class="coa-tree__ctrl" @click="collapseAll()">
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" /></svg>
+                    Collapse all
+                </button>
             </div>
         </div>
-        <div class="erp-table-wrap">
-            <table class="erp-table w-full" style="table-layout: fixed; width: 100%;">
-                <colgroup>
-                    <col style="width: 6rem">
-                    <col>
-                    @if(!$isBalanceView)
-                        <col style="width: 11rem">
-                    @endif
-                    <col style="width: 7rem">
-                    <col style="width: 6rem">
-                    @if(!$isBalanceView)
-                        <col style="width: 9rem">
-                    @endif
-                    @if($isBalanceView)
-                        <col style="width: 16rem">
-                    @endif
-                    <col style="width: 23rem">
-                </colgroup>
-                <thead>
-                    <tr>
-                        <th>Code</th>
-                        <th>Account</th>
-                        @if(!$isBalanceView)
-                            <th>Parent</th>
-                        @endif
-                        <th>Type</th>
-                        <th>Kind</th>
-                        @if(!$isBalanceView)
-                            <th>Slug</th>
-                        @endif
-                        @if($isBalanceView)
-                            <th class="is-right">Balance</th>
-                        @endif
-                        <th class="is-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
-                    @forelse($roots as $root)
-                        @include('admin.finance.partials.accounts-tree', [
-                            'nodes' => collect([$root]),
-                            'showBalance' => $isBalanceView,
-                            'showParent' => !$isBalanceView,
-                            'showSlug' => !$isBalanceView,
-                        ])
-                    @empty
-                        <tr>
-                            <td colspan="{{ $isBalanceView ? 6 : 7 }}" class="px-6 py-12 text-center text-sm text-gray-500">
-                                No accounts match this filter.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+
+        <div class="coa-tree__cols {{ $isBalanceView ? 'has-balance' : '' }}" aria-hidden="true">
+            <span>Code</span>
+            <span>Account name</span>
+            <span>Type</span>
+            @if($isBalanceView)
+                <span class="is-right">Balance</span>
+            @endif
+            <span class="is-right">Actions</span>
+        </div>
+
+        <div class="coa-tree__body">
+            @forelse($roots as $root)
+                @include('admin.finance.partials.accounts-tree', [
+                    'nodes' => collect([$root]),
+                    'showBalance' => $isBalanceView,
+                ])
+            @empty
+                <div class="coa-tree__empty">No accounts match this filter.</div>
+            @endforelse
         </div>
     </div>
 

@@ -175,7 +175,7 @@
                         <tr>
                             <th>Date</th>
                             <th>Reference</th>
-                            <th>Method</th>
+                            <th>Received into</th>
                             <th class="is-right">Amount</th>
                             <th class="is-right">Remaining</th>
                             <th>Status</th>
@@ -186,7 +186,7 @@
                             <tr>
                                 <td>{{ $advance->advanced_at?->format('d M Y') ?? '—' }}</td>
                                 <td>{{ $advance->reference ?: ('ADV-' . $advance->id) }}</td>
-                                <td>{{ $advance->payment_method ? str_replace('_', ' ', ucfirst($advance->payment_method)) : '—' }}</td>
+                                <td>{{ $advance->depositLabel() }}</td>
                                 <td class="is-right erp-table-num">BDT {{ number_format($advance->amount, 0) }}</td>
                                 <td class="is-right erp-table-num">BDT {{ number_format($advance->available_amount, 0) }}</td>
                                 <td>
@@ -271,17 +271,33 @@
                                 <p class="mt-1 text-xs text-error-600">{{ $message }}</p>
                             @enderror
                         </div>
-                        <div>
-                            <label for="modal_advance_method" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Payment method</label>
-                            <select id="modal_advance_method" name="payment_method"
+                        <div class="sm:col-span-2">
+                            <label for="modal_advance_instrument" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Received into <span class="text-error-500">*</span>
+                            </label>
+                            @php
+                                $selectedInstrument = (int) old('payment_instrument_id', $defaultPaymentInstrumentId ?? 0);
+                            @endphp
+                            <select id="modal_advance_instrument" name="payment_instrument_id" required
                                     class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                                <option value="">Select method</option>
-                                @foreach(['cash' => 'Cash', 'bkash' => 'bKash', 'bank_transfer' => 'Bank transfer', 'cheque' => 'Cheque'] as $value => $label)
-                                    <option value="{{ $value }}" @selected(old('payment_method') === $value)>{{ $label }}</option>
-                                @endforeach
+                                @forelse($paymentCategories ?? [] as $paymentCategory)
+                                    <optgroup label="{{ $paymentCategory->name }}">
+                                        @foreach($paymentCategory->instruments as $instrument)
+                                            <option value="{{ $instrument->id }}" @selected($selectedInstrument === (int) $instrument->id)>
+                                                {{ $instrument->label() }}
+                                                @if($instrument->account) → {{ $instrument->account->code }} @endif
+                                            </option>
+                                        @endforeach
+                                    </optgroup>
+                                @empty
+                                    <option value="">No bank or cash accounts configured</option>
+                                @endforelse
                             </select>
+                            @error('payment_instrument_id')
+                                <p class="mt-1 text-xs text-error-600">{{ $message }}</p>
+                            @enderror
                         </div>
-                        <div>
+                        <div class="sm:col-span-2">
                             <label for="modal_advance_reference" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Reference</label>
                             <input type="text" id="modal_advance_reference" name="reference" value="{{ old('reference') }}"
                                    placeholder="Receipt no., txn ID…"

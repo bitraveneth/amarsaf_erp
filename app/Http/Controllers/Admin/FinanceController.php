@@ -16,6 +16,7 @@ use App\Models\Order;
 use App\Models\Receipt;
 use App\Services\Accounting\AccountingService;
 use App\Services\Accounting\InventoryAccountingService;
+use App\Services\Accounting\PaymentInstrumentService;
 use App\Services\Accounting\ProductLedgerResolver;
 use App\Support\Documents\CompanyDocumentContext;
 use App\Support\Documents\DocumentDataFactory;
@@ -25,13 +26,15 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class FinanceController extends Controller
 {
     public function __construct(
         protected AccountingService $accounting,
         protected InventoryAccountingService $inventoryAccounting,
-        protected ProductLedgerResolver $productLedgers
+        protected ProductLedgerResolver $productLedgers,
+        protected PaymentInstrumentService $paymentInstruments
     ) {}
 
     public function index()
@@ -66,10 +69,14 @@ class FinanceController extends Controller
     {
         $this->loadInvoiceDocument($invoice);
 
+        $defaultInstrument = $this->paymentInstruments->defaultInstrument();
+
         return view('admin.finance.show', [
             'invoice' => $invoice,
             'company' => CompanyDocumentContext::make(),
             'payload' => DocumentDataFactory::build('invoice', $invoice),
+            'paymentCategories' => $this->paymentInstruments->categoriesForDepositSelect(),
+            'defaultPaymentInstrumentId' => $defaultInstrument?->id,
         ]);
     }
 
@@ -273,24 +280,34 @@ class FinanceController extends Controller
     {
         $data = $request->validate([
             'amount' => 'required|numeric|min:0.01',
-            'payment_method' => 'nullable|string',
+            'payment_method' => 'nullable|string|max:50',
+            'payment_instrument_id' => [
+                'nullable',
+                Rule::exists('payment_instruments', 'id')->where(fn ($q) => $q->where('is_active', true)),
+            ],
             'received_at' => 'nullable|date',
-            'notes' => 'nullable|string',
+            'notes' => 'nullable|string|max:255',
         ]);
 
         if ((float) $data['amount'] > (float) $invoice->outstanding) {
             return back()->withErrors([
                 'amount' => 'Receipt amount exceeds the remaining outstanding amount for this invoice.',
-            ]);
+            ])->withInput();
         }
+
+        [$instrumentId, $accountKey, $depositKey] = $this->paymentInstruments->resolveDeposit(
+            isset($data['payment_instrument_id']) ? (int) $data['payment_instrument_id'] : null
+        );
 
         $receipt = null;
 
-        DB::transaction(function () use ($invoice, $data, &$receipt) {
+        DB::transaction(function () use ($invoice, $data, $instrumentId, $accountKey, $depositKey, &$receipt) {
             $receipt = Receipt::create([
                 'invoice_id' => $invoice->id,
                 'amount' => $data['amount'],
                 'payment_method' => $data['payment_method'] ?? null,
+                'payment_account_key' => $accountKey,
+                'payment_instrument_id' => $instrumentId,
                 'received_at' => $data['received_at'] ?? Carbon::today(),
                 'notes' => $data['notes'] ?? null,
             ]);
@@ -301,7 +318,7 @@ class FinanceController extends Controller
                 'customer_receipt',
                 Carbon::parse($receipt->received_at),
                 [
-                    ['account_key' => 'bank_default', 'debit' => $receipt->amount, 'credit' => 0],
+                    ['account_key' => $depositKey, 'debit' => $receipt->amount, 'credit' => 0],
                     ['account_key' => 'trade_debtors', 'debit' => 0, 'credit' => $receipt->amount],
                 ],
                 [
@@ -437,7 +454,12 @@ class FinanceController extends Controller
 
     protected function loadInvoiceDocument(Invoice $invoice): void
     {
-        $relations = ['order.agent', 'items.product', 'receipts', 'creditNotes'];
+        $relations = [
+            'order.agent',
+            'items.product',
+            'receipts.paymentInstrument.account',
+            'creditNotes',
+        ];
 
         if (Schema::hasTable('agent_advance_applications')) {
             $relations[] = 'advanceApplications';

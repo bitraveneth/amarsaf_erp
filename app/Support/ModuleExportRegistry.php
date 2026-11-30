@@ -219,14 +219,6 @@ class ModuleExportRegistry
                 'columns' => ['Product', 'Batch', 'Expiry', 'Warehouse', 'Quantity'],
                 'builder' => [ModuleExportBuilders::class, 'inventory'],
             ],
-            'low-stock' => [
-                'route' => 'admin.inventory.low-stock',
-                'title' => 'Low Stock',
-                'filename' => 'inventory-low-stock',
-                'permission' => 'inventory.manage',
-                'columns' => ['Product', 'SKU', 'Available', 'Reorder level', 'Shortage'],
-                'builder' => [ModuleExportBuilders::class, 'lowStock'],
-            ],
             'boms' => [
                 'route' => 'admin.boms.index',
                 'title' => 'Bills of Materials',
@@ -465,7 +457,7 @@ class ModuleExportRegistry
                 'title' => 'Income statement',
                 'filename' => 'profit-and-loss',
                 'permission' => 'reports.view',
-                'columns' => ['Line', 'Amount'],
+                'columns' => ['Code', 'Line item', 'Type', 'Amount', '% of income'],
                 'builder' => [FinancialReportExportService::class, 'profitAndLoss'],
             ],
             'trial-balance' => [
@@ -671,14 +663,6 @@ class ModuleExportRegistry
                 'permission' => 'reports.view',
                 'columns' => ['Product', 'Runs', 'Quantity', 'Avg unit cost'],
                 'builder' => [FinancialReportExportService::class, 'productionSummary'],
-            ],
-            'production-variance' => [
-                'route' => 'admin.reports.production-variance',
-                'title' => 'Production Variance',
-                'filename' => 'production-variance',
-                'permission' => 'reports.view',
-                'columns' => ['Product', 'Run', 'Standard', 'Actual', 'Variance'],
-                'builder' => [FinancialReportExportService::class, 'productionVariance'],
             ],
             'payroll-summary' => [
                 'route' => 'admin.reports.payroll',

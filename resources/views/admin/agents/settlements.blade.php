@@ -259,7 +259,7 @@
                                     @if($canManageSettlementAccounting)
                                         <form action="{{ route('admin.settlements.update-status', $settlement) }}" 
                                               method="POST" 
-                                              class="inline-flex items-center gap-2">
+                                              class="inline-flex flex-wrap items-center justify-end gap-2">
                                             @csrf
                                             @method('PATCH')
                                             <div class="relative">
@@ -272,6 +272,21 @@
                                                     @endforeach
                                                 </select>
                                             </div>
+                                            @if($settlement->status === 'approved')
+                                                <select name="payment_instrument_id"
+                                                        class="max-w-[11rem] rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-xs font-medium text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                                                        title="Paid from">
+                                                    @foreach($paymentCategories ?? [] as $paymentCategory)
+                                                        <optgroup label="{{ $paymentCategory->name }}">
+                                                            @foreach($paymentCategory->instruments as $instrument)
+                                                                <option value="{{ $instrument->id }}" @selected((int) ($defaultPaymentInstrumentId ?? 0) === (int) $instrument->id)>
+                                                                    {{ $instrument->label() }}
+                                                                </option>
+                                                            @endforeach
+                                                        </optgroup>
+                                                    @endforeach
+                                                </select>
+                                            @endif
                                             <button type="submit" 
                                                     class="erp-btn-action">
                                                 <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

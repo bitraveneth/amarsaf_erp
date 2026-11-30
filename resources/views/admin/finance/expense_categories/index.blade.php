@@ -90,8 +90,24 @@
                                         </select>
                                     </div>
                                     <div class="erp-field">
-                                        <label class="erp-label">Default bank/cash key</label>
-                                        <input name="default_payment_account_key" value="{{ $category->default_payment_account_key }}" class="erp-input">
+                                        <label class="erp-label">Default paid from</label>
+                                        @php
+                                            $selectedInstrument = (int) old(
+                                                'default_payment_instrument_id',
+                                                $category->default_payment_instrument_id ?: ($defaultPaymentInstrumentId ?? 0)
+                                            );
+                                        @endphp
+                                        <select name="default_payment_instrument_id" class="erp-input">
+                                            @foreach($paymentCategories ?? [] as $paymentCategory)
+                                                <optgroup label="{{ $paymentCategory->name }}">
+                                                    @foreach($paymentCategory->instruments as $instrument)
+                                                        <option value="{{ $instrument->id }}" @selected($selectedInstrument === (int) $instrument->id)>
+                                                            {{ $instrument->label() }}
+                                                        </option>
+                                                    @endforeach
+                                                </optgroup>
+                                            @endforeach
+                                        </select>
                                     </div>
                                     <label class="inline-flex items-center gap-2 text-sm">
                                         <input type="checkbox" name="is_active" value="1" @checked($category->is_active)>

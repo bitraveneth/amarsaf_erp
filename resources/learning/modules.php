@@ -15,8 +15,8 @@ return [
             'bn' => 'পুরো সিস্টেম কীভাবে চলে',
         ],
         'summary' => [
-            'en' => 'Saf ERP connects buying, making, storing, selling, delivering, logistics cost, and billing in one flow.',
-            'bn' => 'Saf ERP কেনাকাটা, উৎপাদন, মজুদ, বিক্রয়, ডেলিভারি, লজিস্টিক্স খরচ ও হিসাব এক ধারায় জোড়ে।',
+            'en' => 'Saf ERP connects buying, making, storing, selling, delivering, logistics cost, and billing in one flow — then money setup so receipts and payments hit the right bank.',
+            'bn' => 'Saf ERP কেনাকাটা, উৎপাদন, মজুদ, বিক্রয়, ডেলিভারি, লজিস্টিক্স খরচ ও হিসাব এক ধারায় জোড়ে — তারপর টাকা সেটআপ যাতে রসিদ/পেমেন্ট সঠিক ব্যাংকে পড়ে।',
         ],
         'flowchart' => [
             'en' => <<<'MERMAID'
@@ -47,6 +47,14 @@ MERMAID,
                 'path' => '/admin/products',
             ],
             [
+                'title' => ['en' => 'Set up money (go-live)', 'bn' => 'টাকা সেটআপ (গো-লাইভ)'],
+                'body' => [
+                    'en' => 'Before the first live receipt or payment: open fiscal period, confirm COA bank/cash leaves, then Payment methods (one default bank). Open the **Money setup (go-live)** course for the full checklist.',
+                    'bn' => 'প্রথম লাইভ রসিদ/পেমেন্টের আগে: ফিসকাল পিরিয়ড খুলুন, COA ব্যাংক/নগদ leaf নিশ্চিত করুন, তারপর Payment methods (একটি ডিফল্ট ব্যাংক)। বিস্তারিত **টাকা সেটআপ (গো-লাইভ)** কোর্সে।',
+                ],
+                'path' => '/admin/payment-methods',
+            ],
+            [
                 'title' => ['en' => 'Fill the factory', 'bn' => 'কারখানায় মজুদ করুন'],
                 'body' => ['en' => 'Purchase order → GRN puts raw materials in stock.', 'bn' => 'ক্রয় অর্ডার → GRN দিয়ে কাঁচামাল স্টকে আসে।'],
                 'path' => '/admin/purchase-orders',
@@ -57,8 +65,11 @@ MERMAID,
                 'path' => '/admin/production',
             ],
             [
-                'title' => ['en' => 'Sell, deliver, and move', 'bn' => 'বিক্রি, ডেলিভারি ও সরান'],
-                'body' => ['en' => 'Sales order → delivery POD → logistics cost (fleet or carrier) → invoice → receipt from agent.', 'bn' => 'বিক্রয় অর্ডার → ডেলিভারি POD → লজিস্টিক্স খরচ (ফ্লিট বা ক্যারিয়ার) → ইনভয়েস → এজেন্টের কাছ থেকে টাকা।'],
+                'title' => ['en' => 'Sell, deliver, and collect', 'bn' => 'বিক্রি, ডেলিভারি ও আদায়'],
+                'body' => [
+                    'en' => 'Sales order → delivery POD → logistics cost → invoice → receipt. On money screens pick **Received into** / **Paid from** once (the bank or cash account) — that posts the ledger.',
+                    'bn' => 'বিক্রয় অর্ডার → ডেলিভারি POD → লজিস্টিক্স খরচ → ইনভয়েস → রসিদ। টাকার স্ক্রিনে একবার **Received into** / **Paid from** বেছে নিন — সেটাই লেজার পোস্ট করে।',
+                ],
                 'path' => '/admin/orders',
             ],
         ],
@@ -66,13 +77,14 @@ MERMAID,
             [
                 'title' => ['en' => 'Example: one carton of water', 'bn' => 'উদাহরণ: এক কার্টন পানি'],
                 'body' => [
-                    'en' => 'You buy bottles and caps (PO + GRN). BOM says 12 bottles + 1 carton per output. Production makes SAF-500ML-CTN. Agent orders 100 cartons. You deliver and invoice.',
-                    'bn' => 'আপনি বোতল ও ক্যাপ কিনেন (PO + GRN)। BOM বলে প্রতি আউটপুটে ১২ বোতল + ১ কার্টন। উৎপাদনে SAF-500ML-CTN তৈরি। এজেন্ট ১০০ কার্টন অর্ডার দেয়। আপনি ডেলিভারি ও ইনভয়েস করেন।',
+                    'en' => 'You buy bottles and caps (PO + GRN). BOM says 12 bottles + 1 carton per output. Production makes SAF-500ML-CTN. Agent orders 100 cartons. You deliver and invoice, then record a receipt into BRAC (or cash) via Received into.',
+                    'bn' => 'আপনি বোতল ও ক্যাপ কিনেন (PO + GRN)। BOM বলে প্রতি আউটপুটে ১২ বোতল + ১ কার্টন। উৎপাদনে SAF-500ML-CTN তৈরি। এজেন্ট ১০০ কার্টন অর্ডার দেয়। ডেলিভারি ও ইনভয়েসের পর Received into দিয়ে BRAC (বা নগদ) রসিদ।',
                 ],
             ],
         ],
         'tips' => [
-            ['en' => 'Every document links to the next: PO → GRN → production → sales → delivery → logistics bill / fleet cost → invoice.', 'bn' => 'প্রতিটি ডকুমেন্ট পরেরটির সাথে যুক্ত: PO → GRN → উৎপাদন → বিক্রয় → ডেলিভারি → লজিস্টিক্স বিল / ফ্লিট খরচ → ইনভয়েস।'],
+            ['en' => 'Every document links to the next: PO → GRN → production → sales → delivery → logistics bill / fleet cost → invoice → receipt.', 'bn' => 'প্রতিটি ডকুমেন্ট পরেরটির সাথে যুক্ত: PO → GRN → উৎপাদন → বিক্রয় → ডেলিভারি → লজিস্টিক্স বিল / ফ্লিট খরচ → ইনভয়েস → রসিদ।'],
+            ['en' => 'Fresh live server: finish **Money setup (go-live)** before the first receipt, expense, or bill payment.', 'bn' => 'নতুন লাইভ: প্রথম রসিদ/খরচ/বিল পেমেন্টের আগে **টাকা সেটআপ (গো-লাইভ)** শেষ করুন।'],
             ['en' => 'If stock is wrong, fix master data or GRN before blaming sales.', 'bn' => 'স্টক ভুল হলে বিক্রয় নয়, আগে মাস্টার ডেটা বা GRN ঠিক করুন।'],
         ],
     ],
@@ -298,7 +310,7 @@ MERMAID,
         ],
         'steps' => [
             ['title' => ['en' => 'Issue customer invoice', 'bn' => 'গ্রাহক ইনভয়েস ইস্যু'], 'body' => ['en' => 'Accounting → Customer invoices. Create from a delivered sales order. System posts Dr AR, Cr Sales Revenue, Cr VAT Payable. COGS journal fires if inventory GL is on.', 'bn' => 'Accounting → Customer invoices। ডেলিভার্ড অর্ডার থেকে তৈরি। সিস্টেম Dr AR, Cr Sales Revenue, Cr VAT Payable পোস্ট করে।'], 'path' => '/admin/finance'],
-            ['title' => ['en' => 'Post customer receipt', 'bn' => 'গ্রাহক রসিদ পোস্ট'], 'body' => ['en' => 'Open invoice → add receipt (amount, method, date). Posts Dr Bank, Cr AR. Cannot exceed outstanding.', 'bn' => 'ইনভয়েস খুলে রসিদ যোগ করুন। Dr Bank, Cr AR। বকেয়ার বেশি নয়।'], 'path' => '/admin/finance'],
+            ['title' => ['en' => 'Post customer receipt', 'bn' => 'গ্রাহক রসিদ পোস্ট'], 'body' => ['en' => 'Open invoice → Record receipt: amount, **Received into** (bank/cash), date. Posts Dr that account, Cr AR. Cannot exceed outstanding.', 'bn' => 'ইনভয়েস → Record receipt: পরিমাণ, **Received into**, তারিখ। সেই অ্যাকাউন্টে Dr, AR-এ Cr।'], 'path' => '/admin/finance'],
             ['title' => ['en' => 'Record supplier bill', 'bn' => 'সাপ্লায়ার বিল রেকর্ড'], 'body' => ['en' => 'Link to PO/GRN. Posts Dr Purchases/Inventory, Dr Input VAT, Cr Accounts Payable.', 'bn' => 'PO/GRN যুক্ত করুন। Dr Purchases/Inventory, Dr Input VAT, Cr AP।'], 'path' => '/admin/bills'],
             ['title' => ['en' => 'Pay supplier', 'bn' => 'সাপ্লায়ার পরিশোধ'], 'body' => ['en' => 'Post payment on bill or use batch payment. Dr AP, Cr Bank.', 'bn' => 'বিলে পেমেন্ট বা ব্যাচ পেমেন্ট। Dr AP, Cr Bank।'], 'path' => '/admin/bills'],
             ['title' => ['en' => 'Record expenses', 'bn' => 'খরচ রেকর্ড'], 'body' => ['en' => 'Pick expense category (maps to expense ledger), amount, and payment: bank, cash, or accrued payable. Posts Dr expense, Cr bank/payable.', 'bn' => 'Expense category (expense ledger), পরিমাণ, payment: bank/cash/payable। Dr expense, Cr bank/payable।'], 'path' => '/admin/expenses'],
@@ -329,7 +341,81 @@ MERMAID,
             ['en' => 'Switch to the **Tax & ledger reference** tab for full journal entries, chart of accounts, and advisor FAQs.', 'bn' => '**কর ও লেজার রেফারেন্স** ট্যাবে সম্পূর্ণ জার্নাল, চার্ট অফ অ্যাকাউন্টস ও FAQ দেখুন।'],
             ['en' => 'Never invoice before delivery — revenue and VAT should follow POD.', 'bn' => 'ডেলিভারির আগে ইনভয়েস নয় — আয় ও VAT POD-এর পর।'],
             ['en' => 'Close the accounting period after trial balance matches AR/AP aging.', 'bn' => 'ট্রায়াল ব্যালেন্স AR/AP aging-এর সাথে মিললে পিরিয়ড বন্ধ করুন।'],
+            ['en' => 'Open **Money setup (go-live)** before the first live receipt — COA leaves and Payment methods first.', 'bn' => 'লাইভ প্রথম রসিদের আগে **টাকা সেটআপ (গো-লাইভ)** খুলুন — আগে COA leaf ও Payment methods।'],
             ['en' => 'Open **Accounting module test** to manually check expense → profit → cash → journal reverse (pass/fail).', 'bn' => '**অ্যাকাউন্টিং মডিউল টেস্ট** কোর্সে খরচ → লাভ → নগদ → জার্নাল রিভার্স ম্যানুয়ালি চেক করুন (পাস/ফেল)।'],
+        ],
+    ],
+    [
+        'slug' => 'money-setup',
+        'order' => 8.7,
+        'icon' => 'accounting',
+        'title' => [
+            'en' => 'Money setup (go-live)',
+            'bn' => 'টাকা সেটআপ (গো-লাইভ)',
+        ],
+        'summary' => [
+            'en' => 'Fresh live server checklist: company & period → chart of accounts money homes → Payment methods → then receipts, advances, expenses, and reconciliation. Do this once before day-to-day money moves.',
+            'bn' => 'নতুন লাইভ সার্ভার চেকলিস্ট: কোম্পানি ও পিরিয়ড → COA টাকার ঘর → Payment methods → তারপর রসিদ, অ্যাডভান্স, খরচ ও রিকনসিলিয়েশন। দৈনন্দিন টাকা চলাচলের আগে একবার করুন।',
+        ],
+        'flowchart' => [
+            'en' => "flowchart TD\n    A[\"1 Foundation\"] --> B[\"2 COA money homes\"]\n    B --> C[\"3 Payment methods\"]\n    C --> D[\"4 Receive / pay documents\"]\n    D --> E[\"5 Reconcile\"]",
+            'bn' => "flowchart TD\n    A[\"১ ভিত্তি\"] --> B[\"২ COA টাকার ঘর\"]\n    B --> C[\"৩ Payment methods\"]\n    C --> D[\"৪ রসিদ / পেমেন্ট\"]\n    D --> E[\"৫ রিকনসিলিয়েশন\"]",
+        ],
+        'steps' => [
+            [
+                'title' => ['en' => '1. Foundation (once)', 'bn' => '১. ভিত্তি (একবার)'],
+                'body' => [
+                    'en' => 'Confirm company, currency, and an **open** fiscal period. Open Chart of accounts and confirm the seeded tree exists. Group accounts are folders — only **postable leaf** accounts receive money.',
+                    'bn' => 'কোম্পানি, মুদ্রা ও **খোলা** ফিসকাল পিরিয়ড নিশ্চিত করুন। Chart of accounts খুলে সিডেড ট্রি দেখুন। গ্রুপ = ফোল্ডার — শুধু **leaf** অ্যাকাউন্টে টাকা যায়।',
+                ],
+                'path' => '/admin/accounts',
+            ],
+            [
+                'title' => ['en' => '2. Chart of accounts — money homes', 'bn' => '২. COA — টাকার ঘর'],
+                'body' => [
+                    'en' => 'Under Cash & Bank (and wallets if needed), create every real place money sits: each bank (BRAC, SCB…), cash in hand / petty cash, mobile wallets. Confirm Trade debtors, Trade creditors, Agent advances, sales/VAT/expense leaves exist. Rule: if money can land there or leave from there, it needs a COA leaf first.',
+                    'bn' => 'Cash & Bank-এর নিচে প্রতিটি আসল জায়গা: ব্যাংক, নগদ, মোবাইল ওয়ালেট। Trade debtors/creditors, Agent advances, sales/VAT/expense leaf আছে কিনা দেখুন। নিয়ম: টাকা যেখানে আসে/যায় সেখানে আগে COA leaf লাগে।',
+                ],
+                'path' => '/admin/accounts',
+            ],
+            [
+                'title' => ['en' => '3. Payment methods (after COA)', 'bn' => '৩. Payment methods (COA-এর পর)'],
+                'body' => [
+                    'en' => 'Accounting → Payment methods. Categories Bank / Cash / Mobile. Add each real account linked to the matching COA leaf. Mark **one default bank**. This powers **Received into** / **Paid from** dropdowns. Without instruments, money falls back to the default bank.',
+                    'bn' => 'Accounting → Payment methods। Bank / Cash / Mobile ক্যাটাগরি। প্রতিটি আসল অ্যাকাউন্ট মিলিয়ে COA leaf-এর সাথে যুক্ত করুন। **একটি ডিফল্ট ব্যাংক** চিহ্নিত করুন। এখান থেকেই **Received into** / **Paid from** আসে।',
+                ],
+                'path' => '/admin/payment-methods',
+            ],
+            [
+                'title' => ['en' => '4. Then run money in / out', 'bn' => '৪. তারপর টাকা ইন / আউট'],
+                'body' => [
+                    'en' => 'Only after steps 2–3: Invoice → Record receipt (**Received into**), Agent advance (**Received into**), Expense / supplier / salary / commission (**Paid from**). Pick the bank or cash once — that is the ledger. Use **Reference** for cheque/txn ID if needed.',
+                    'bn' => '২–৩-এর পরেই: ইনভয়েস রসিদ (**Received into**), Agent advance, Expense / সাপ্লায়ার / বেতন / কমিশন (**Paid from**)। একবার ব্যাংক/নগদ বেছে নিন — সেটাই লেজার। চেক/txn ID থাকলে **Reference** ব্যবহার করুন।',
+                ],
+                'path' => '/admin/finance',
+            ],
+            [
+                'title' => ['en' => '5. Reconcile & polish', 'bn' => '৫. রিকন ও পলিশ'],
+                'body' => [
+                    'en' => 'Bank reconciliation against the same account you chose on documents. Optional: map expense categories to expense ledgers; enter opening balances carefully.',
+                    'bn' => 'ডকুমেন্টে যে অ্যাকাউন্ট বেছেছেন সেটার বিপরীতে ব্যাংক রিকন। অপশনাল: expense category ম্যাপিং; opening balance সাবধানে।',
+                ],
+                'path' => '/admin/finance/reconciliation',
+            ],
+        ],
+        'examples' => [
+            [
+                'title' => ['en' => 'Memory line', 'bn' => 'মনে রাখার লাইন'],
+                'body' => [
+                    'en' => '**COA leaf → Payment method instrument → Receive/pay on documents → Reconcile.** Do not create receipts or advances before bank/cash instruments exist — the old “Cash / bKash” label alone does not move the ledger; **Received into / Paid from** does.',
+                    'bn' => '**COA leaf → Payment method → ডকুমেন্টে Receive/Pay → Reconcile।** Instrument তৈরির আগে রসিদ/অ্যাডভান্স নয় — শুধু লেবেল লেজার সরায় না; **Received into / Paid from** সরায়।',
+                ],
+            ],
+        ],
+        'tips' => [
+            ['en' => 'Search Learning Hub for “go-live” or “payment methods”.', 'bn' => 'Learning Hub-এ “go-live” বা “payment methods” খুঁজুন।'],
+            ['en' => 'After setup, run **Accounting module test** with a ৳1,000 expense on the live chart (reverse afterwards).', 'bn' => 'সেটআপের পর **অ্যাকাউন্টিং মডিউল টেস্ট**-এ ৳১,০০০ খরচ চালিয়ে দেখুন (পরে রিভার্স)।'],
+            ['en' => 'You only choose the account once — no second “How paid / Bank transfer” field.', 'bn' => 'অ্যাকাউন্ট একবারই বেছে নিন — আলাদা “How paid / Bank transfer” লাগে না।'],
         ],
     ],
     [

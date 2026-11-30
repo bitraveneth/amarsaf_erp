@@ -152,17 +152,5 @@ class BomsModuleSeeder extends Seeder
         }
 
         $bom->items()->createMany($items);
-
-        $materialUnitCost = 0.0;
-        foreach ($items as $item) {
-            if (! empty($item['unit_cost'])) {
-                $materialUnitCost += (float) $item['unit_cost'] * (float) $item['quantity'];
-            }
-        }
-
-        if ($materialUnitCost > 0) {
-            $bom->material_unit_cost = $materialUnitCost;
-            $bom->save();
-        }
     }
 }

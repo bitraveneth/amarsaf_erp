@@ -278,11 +278,6 @@ class HierarchicalReportService
         return (float) ($row['amount'] ?? 0);
     }
 
-    public function manufacturingSchedule(Carbon $from, Carbon $to): array
-    {
-        return $this->sectionTree('manufacturing', $to, $from);
-    }
-
     protected function sectionTree(string $reportRoot, Carbon $to, ?Carbon $from = null): array
     {
         $root = Account::query()
@@ -307,6 +302,11 @@ class HierarchicalReportService
 
     protected function appendStatementNode(Collection $rows, Account $node, ?Carbon $from, Carbon $to, string $reportRoot): float
     {
+        // Inactive COA leaves (e.g. retired manufacturing-account buckets) stay off statements.
+        if (! $node->is_active && $node->parent_id !== null) {
+            return 0.0;
+        }
+
         $amount = $this->signedAmount($node, $from, $to, $reportRoot);
 
         if ($node->is_group) {

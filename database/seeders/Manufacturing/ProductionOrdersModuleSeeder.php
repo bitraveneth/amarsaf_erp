@@ -128,8 +128,8 @@ class ProductionOrdersModuleSeeder extends Seeder
             ->orderByDesc('id')
             ->first();
 
-        if ($bom && $bom->material_unit_cost !== null && $bom->material_unit_cost > 0) {
-            $materialUnitCost = (float) $bom->material_unit_cost;
+        if ($bom) {
+            $materialUnitCost = $bom->computedMaterialUnitCost();
         }
 
         $completedRun = new ProductionRun([

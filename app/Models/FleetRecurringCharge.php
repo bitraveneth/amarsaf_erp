@@ -15,6 +15,7 @@ class FleetRecurringCharge extends Model
         'description',
         'payment_type',
         'payment_account_key',
+        'payment_instrument_id',
         'is_active',
         'last_generated_for',
     ];
@@ -29,5 +30,10 @@ class FleetRecurringCharge extends Model
     public function vehicle(): BelongsTo
     {
         return $this->belongsTo(Vehicle::class);
+    }
+
+    public function paymentInstrument(): BelongsTo
+    {
+        return $this->belongsTo(PaymentInstrument::class);
     }
 }

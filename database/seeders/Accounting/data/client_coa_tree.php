@@ -7,7 +7,7 @@
 return [
     [
         'code' => '1000',
-        'name' => 'ASSETS',
+        'name' => 'Assets',
         'slug' => 'assets_root',
         'type' => 'asset',
         'is_group' => true,
@@ -56,7 +56,6 @@ return [
                             ['code' => '11201', 'name' => 'Trade Debtors', 'slug' => 'trade_debtors', 'type' => 'asset'],
                             ['code' => '11202', 'name' => 'Employee Receivable', 'slug' => 'employee_receivable', 'type' => 'asset'],
                             ['code' => '11203', 'name' => 'Director Receivable', 'slug' => 'director_receivable', 'type' => 'asset'],
-                            ['code' => '11204', 'name' => 'Agent Advances', 'slug' => 'agent_advances', 'type' => 'asset'],
                         ],
                     ],
                     [
@@ -139,7 +138,7 @@ return [
     ],
     [
         'code' => '2000',
-        'name' => 'LIABILITIES',
+        'name' => 'Liabilities',
         'slug' => 'liabilities_root',
         'type' => 'liability',
         'is_group' => true,
@@ -174,6 +173,7 @@ return [
                             ['code' => '21204', 'name' => 'Audit Fee Payable', 'slug' => 'audit_fee_payable', 'type' => 'liability'],
                             ['code' => '21205', 'name' => 'GRNI Accrual', 'slug' => 'grni_accrual', 'type' => 'liability'],
                             ['code' => '21206', 'name' => 'Commission Payable', 'slug' => 'commission_payable', 'type' => 'liability'],
+                            ['code' => '21207', 'name' => 'Agent Advances', 'slug' => 'agent_advances', 'type' => 'liability'],
                         ],
                     ],
                     [
@@ -224,7 +224,7 @@ return [
     ],
     [
         'code' => '3000',
-        'name' => 'EQUITY',
+        'name' => 'Equity',
         'slug' => 'equity_root',
         'type' => 'equity',
         'is_group' => true,
@@ -296,7 +296,7 @@ return [
     ],
     [
         'code' => '4000',
-        'name' => 'REVENUE / INCORE',
+        'name' => 'Revenue / Income',
         'slug' => 'revenue_root',
         'type' => 'income',
         'is_group' => true,
@@ -356,7 +356,7 @@ return [
     ],
     [
         'code' => '5000',
-        'name' => 'Manufacturing Account',
+        'name' => 'Cost of Goods Sold',
         'slug' => 'manufacturing_root',
         'type' => 'expense',
         'is_group' => true,
@@ -369,46 +369,13 @@ return [
                 'is_group' => true,
                 'children' => [
                     ['code' => '51001', 'name' => 'Raw Material Consumption', 'slug' => 'raw_material_consumption', 'type' => 'expense'],
-                    ['code' => '51002', 'name' => 'Packing Material Consumption', 'slug' => 'packing_material_consumption', 'type' => 'expense'],
-                ],
-            ],
-            [
-                'code' => '5200',
-                'name' => 'Direct Labor Cost',
-                'type' => 'expense',
-                'is_group' => true,
-                'children' => [
-                    ['code' => '52001', 'name' => 'Factory Labor Wages', 'slug' => 'factory_labor_wages', 'type' => 'expense'],
-                    ['code' => '52002', 'name' => 'Production Staff Salary', 'slug' => 'production_staff_salary', 'type' => 'expense'],
-                ],
-            ],
-            [
-                'code' => '5300',
-                'name' => 'Manufacturing Overhead',
-                'type' => 'expense',
-                'is_group' => true,
-                'children' => [
-                    ['code' => '53001', 'name' => 'Factory Electricity', 'slug' => 'factory_electricity', 'type' => 'expense'],
-                    ['code' => '53002', 'name' => 'Machinery Rent', 'slug' => 'machinery_rent', 'type' => 'expense'],
-                    ['code' => '53003', 'name' => 'Factory Maintenance', 'slug' => 'factory_maintenance', 'type' => 'expense'],
-                    ['code' => '53004', 'name' => 'Production Consumables', 'slug' => 'production_consumables', 'type' => 'expense'],
-                ],
-            ],
-            [
-                'code' => '5400',
-                'name' => 'Inventory Adjustment',
-                'type' => 'expense',
-                'is_group' => true,
-                'children' => [
-                    ['code' => '54001', 'name' => 'Opening Stock', 'slug' => 'opening_stock', 'type' => 'expense'],
-                    ['code' => '54002', 'name' => 'Closing Stock', 'slug' => 'closing_stock', 'type' => 'expense'],
                 ],
             ],
         ],
     ],
     [
         'code' => '6000',
-        'name' => 'OPERATING EXPENSES',
+        'name' => 'Operating Expenses',
         'slug' => 'operatingexpense_root',
         'type' => 'expense',
         'is_group' => true,

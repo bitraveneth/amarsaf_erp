@@ -264,9 +264,7 @@ class ReportsCatalog
             // Inventory & production
             self::def('inventory-valuation', 'Inventory & production', 'Inventory valuation', 'admin.reports.inventory-valuation', 'none', 'inventory-valuation', 'operations', true, 'Stock', 'Raw materials vs finished goods worth'),
             self::def('production-summary', 'Inventory & production', 'Production reports', 'admin.reports.production', 'range', 'production-summary', 'operations', false, 'Factory', 'Output and material cost'),
-            self::def('production-variance', 'Inventory & production', 'Production variance', 'admin.reports.production-variance', 'range', 'production-variance', 'operations', false, 'Factory', 'Standard vs actual cost'),
             self::def('batch-trace', 'Inventory & production', 'Batch traceability', 'admin.reports.batch-trace', 'none', 'batch-trace', 'operations', false, 'QA', 'Follow a lot through the system'),
-            self::def('manufacturing-schedule', 'Inventory & production', 'Manufacturing schedule', 'admin.reports.manufacturing-schedule', 'range', 'manufacturing-schedule', 'operations', false, 'Plan', 'Planned and in-progress runs'),
             self::def('low-stock', 'Inventory & production', 'Low stock alert', 'admin.reports.low-stock', 'none', 'low-stock-report', 'operations', false, 'Stock', 'Products below reorder level'),
             self::def('delivery-performance', 'Inventory & production', 'Delivery performance', 'admin.reports.delivery-performance', 'range', 'delivery-performance', 'operations', false, 'Dispatch', 'Deliveries and POD status'),
 

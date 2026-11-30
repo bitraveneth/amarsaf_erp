@@ -36,8 +36,15 @@
                 <label class="mb-2 block text-sm font-medium">Description</label>
                 <input type="text" name="description" value="{{ old('description', $charge->description ?? '') }}" class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
             </div>
+            <div class="sm:col-span-2">
+                <x-admin.form.payment-instrument-select
+                    label="Paid from"
+                    :selected="old('payment_instrument_id', $charge->payment_instrument_id ?? $defaultPaymentInstrumentId ?? null)"
+                    :categories="$paymentCategories ?? []"
+                    input-class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                />
+            </div>
             <input type="hidden" name="payment_type" value="bank">
-            <input type="hidden" name="payment_account_key" value="bank_default">
             <input type="hidden" name="is_active" value="1">
             <div class="sm:col-span-2 flex justify-end gap-3">
                 <a href="{{ route('admin.fleet-recurring.index') }}" class="erp-btn-secondary">Cancel</a>

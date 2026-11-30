@@ -210,7 +210,7 @@
                                 <th>Date</th>
                                 <th>Invoice</th>
                                 <th class="is-right">Amount</th>
-                                <th>Method</th>
+                                <th>Received into</th>
                                 <th>Status</th>
                                 <th class="is-right">Action</th>
                             </tr>
@@ -236,7 +236,12 @@
                                         @endif
                                     </td>
                                     <td class="erp-table-num is-right">{{ $currencyCode }} {{ number_format((float) $receipt->amount, 2) }}</td>
-                                    <td class="erp-table-cell">{{ $receipt->payment_method ? str_replace('_', ' ', $receipt->payment_method) : '—' }}</td>
+                                    <td class="erp-table-cell">
+                                        {{ $receipt->depositLabel() }}
+                                        @if($receipt->payment_method)
+                                            <p class="erp-caption">{{ str_replace('_', ' ', $receipt->payment_method) }}</p>
+                                        @endif
+                                    </td>
                                     <td>
                                         @if($receipt->reconciled)
                                             <span class="erp-badge-success">Reconciled</span>

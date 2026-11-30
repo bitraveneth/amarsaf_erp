@@ -30,7 +30,14 @@ class Campaign extends Model
         'campaign_code',
         'attachment_path',
         'notes',
+        'payment_account_key',
+        'payment_instrument_id',
     ];
+
+    public function paymentInstrument()
+    {
+        return $this->belongsTo(PaymentInstrument::class);
+    }
 
     protected $casts = [
         'start_date' => 'date',

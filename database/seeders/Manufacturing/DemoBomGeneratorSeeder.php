@@ -52,13 +52,11 @@ class DemoBomGeneratorSeeder extends Seeder
                 'notes' => 'Auto-generated BOM for sales demo seeding.',
             ]);
 
-            $materialUnitCost = 0.0;
             $items = [];
 
             foreach ($lines as $line) {
                 $qty = $line['qty'];
                 $unitCost = (float) ($line['product']->standard_cost ?? 0);
-                $materialUnitCost += $unitCost * $qty;
 
                 $items[] = [
                     'component_product_id' => $line['product']->id,
@@ -69,11 +67,6 @@ class DemoBomGeneratorSeeder extends Seeder
             }
 
             $bom->items()->createMany($items);
-
-            if ($materialUnitCost > 0) {
-                $bom->material_unit_cost = $materialUnitCost;
-                $bom->save();
-            }
         }
     }
 

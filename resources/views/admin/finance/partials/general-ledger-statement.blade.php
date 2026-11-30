@@ -2,7 +2,10 @@
     $ccy = $currencyCode ?? config('app.currency', 'BDT');
     $periodParams = request()->only(['range', 'from', 'to']);
     $activeCount = ($activeAccounts ?? collect())->count();
-    $netMovement = round($periodDebit - $periodCredit, 2);
+    // Natural period movement (same sign rules as opening/closing balance).
+    $netMovement = $selectedAccount
+        ? $selectedAccount->signedNet((float) $periodDebit, (float) $periodCredit)
+        : round((float) $periodDebit - (float) $periodCredit, 2);
     $movementTone = $netMovement >= 0 ? 'up' : 'down';
 
     $breadcrumb = null;

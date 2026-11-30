@@ -15,7 +15,7 @@ class BankReconciliationController extends Controller
     {
         [$from, $to, $range] = $this->resolvePeriod($request);
 
-        $receipts = Receipt::with('invoice.order.agent')
+        $receipts = Receipt::with(['invoice.order.agent', 'paymentInstrument.account'])
             ->whereBetween('received_at', [$from, $to])
             ->orderBy('received_at')
             ->get();

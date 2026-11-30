@@ -52,7 +52,6 @@ Starting point for all standard reports.
 | Inventory valuation | `/admin/reports/inventory-valuation` | Stock value |
 | Agent performance | `/admin/reports/agents` | Sales by agent |
 | Production summary | `/admin/reports/production` | Output and cost |
-| Production variance | `/admin/reports/production-variance` | Planned vs actual |
 | Batch traceability | `/admin/reports/batch-trace` | Lot tracking |
 | Payroll summary | `/admin/reports/payroll` | Salary totals |
 

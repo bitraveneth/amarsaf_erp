@@ -82,11 +82,21 @@ class ModuleExportController extends Controller
         $rowStyles = [];
 
         $firstColumn = strtolower((string) ($columns[0] ?? ''));
+        $labelIndex = in_array($firstColumn, ['code'], true) ? 1 : 0;
+        $amountIndex = max(0, count($columns) - 2);
 
-        if (in_array($firstColumn, ['line', 'section'], true)) {
+        // Prefer the Amount column when % / trailing metric columns exist.
+        foreach ($columns as $index => $column) {
+            if (str_contains(strtolower((string) $column), 'amount')) {
+                $amountIndex = $index;
+                break;
+            }
+        }
+
+        if (in_array($firstColumn, ['line', 'section', 'code'], true)) {
             foreach ($rows as $index => $row) {
-                $label = strtolower(trim((string) ($row[0] ?? '')));
-                $amount = (string) ($row[count($columns) - 1] ?? '');
+                $label = strtolower(trim((string) ($row[$labelIndex] ?? '')));
+                $amount = (string) ($row[$amountIndex] ?? '');
 
                 if ($label === '') {
                     $rowStyles[$index] = 'spacer';
@@ -94,7 +104,7 @@ class ModuleExportController extends Controller
                     continue;
                 }
 
-                if (in_array($label, ['assets', 'liabilities', 'equity', 'revenue'], true)) {
+                if (in_array($label, ['assets', 'liabilities', 'equity', 'revenue', 'total income', 'cost of goods sold', 'running costs (opex)'], true)) {
                     $rowStyles[$index] = 'section';
 
                     continue;
@@ -103,12 +113,13 @@ class ModuleExportController extends Controller
                 if (str_contains($label, 'total')
                     || str_contains($label, 'net profit')
                     || str_contains($label, 'gross profit')
+                    || str_contains($label, 'operating profit')
                     || str_contains($label, 'net cash')
                     || str_contains($label, 'owner equity')) {
                     $rowStyles[$index] = 'total';
 
                     if ($amount !== '') {
-                        $highlights[] = ['label' => $row[0], 'value' => $amount];
+                        $highlights[] = ['label' => trim((string) ($row[$labelIndex] ?? '')), 'value' => $amount];
                     }
 
                     continue;
@@ -122,7 +133,7 @@ class ModuleExportController extends Controller
 
                 if (in_array($label, ['net sales', 'gross profit', 'net profit', 'net cash movement', 'sales revenue'], true)
                     && $amount !== '') {
-                    $highlights[] = ['label' => $row[0], 'value' => $amount];
+                    $highlights[] = ['label' => trim((string) ($row[$labelIndex] ?? '')), 'value' => $amount];
                 }
             }
         }

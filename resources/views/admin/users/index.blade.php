@@ -126,7 +126,7 @@
                         <td class="px-4 py-2 text-right text-xs">
                             <div class="inline-flex items-center gap-2">
                                 <a href="{{ route('admin.users.access.edit', $user) }}" class="inline-flex items-center rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-900/30 dark:text-brand-300 dark:hover:bg-brand-900/50">
-                                    Access
+                                    Access / password
                                 </a>
                                 <a href="{{ route('admin.roles.index', ['q' => $user->email]) }}" class="inline-flex items-center rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800">
                                     Role

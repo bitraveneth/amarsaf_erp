@@ -7,6 +7,7 @@ Use this checklist for every deploy or reseed. Skipping the **heal** step is wha
 | 4.0.0 | `v4` | Accounting / reports polish |
 | 4.1.0 | `v4.1` | Ledger reverse fix, AR/AP landscape PDF, report UX |
 | 4.2.0 | `v4.2` | Opening balances, auto SKU, BOM WAC, MRP on master, learning hub |
+| **5.0.0** | **`v5`** | See [`docs/v5-demo-deploy.md`](v5-demo-deploy.md) — current release |
 
 ---
 

@@ -102,16 +102,34 @@
                     <input id="advanced_at" name="advanced_at" type="date" value="{{ old('advanced_at', now()->format('Y-m-d')) }}" class="erp-input" required>
                 </x-admin.form.field>
 
-                <x-admin.form.field label="Payment method" name="payment_method">
-                    <select id="payment_method" name="payment_method" class="erp-select">
-                        <option value="">Select method</option>
-                        @foreach(['cash' => 'Cash', 'bkash' => 'bKash', 'bank_transfer' => 'Bank transfer', 'cheque' => 'Cheque'] as $value => $label)
-                            <option value="{{ $value }}" @selected(old('payment_method') === $value)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </x-admin.form.field>
+                <div class="sm:col-span-2">
+                    <x-admin.form.field
+                        label="Received into"
+                        name="payment_instrument_id"
+                        :required="true"
+                        hint="Posts to this ledger account. Manage banks and cash in Payment methods."
+                    >
+                        @php
+                            $selectedInstrument = (int) old('payment_instrument_id', $defaultPaymentInstrumentId ?? 0);
+                        @endphp
+                        <select id="payment_instrument_id" name="payment_instrument_id" class="erp-select" required>
+                            @forelse($paymentCategories ?? [] as $paymentCategory)
+                                <optgroup label="{{ $paymentCategory->name }}">
+                                    @foreach($paymentCategory->instruments as $instrument)
+                                        <option value="{{ $instrument->id }}" @selected($selectedInstrument === (int) $instrument->id)>
+                                            {{ $instrument->label() }}
+                                            @if($instrument->account) → {{ $instrument->account->code }} @endif
+                                        </option>
+                                    @endforeach
+                                </optgroup>
+                            @empty
+                                <option value="">No bank or cash accounts configured</option>
+                            @endforelse
+                        </select>
+                    </x-admin.form.field>
+                </div>
 
-                <x-admin.form.field label="Reference" name="reference" hint="Receipt, cheque, or transfer number.">
+                <x-admin.form.field label="Reference" name="reference" hint="Cheque no., bKash txn ID, or bank transfer reference.">
                     <input id="reference" name="reference" type="text" value="{{ old('reference') }}" class="erp-input" maxlength="255">
                 </x-admin.form.field>
 

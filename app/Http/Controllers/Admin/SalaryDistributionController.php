@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\SalaryDistribution;
 use App\Services\Accounting\PayrollPostingService;
+use App\Services\Accounting\PaymentInstrumentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -14,20 +15,22 @@ use Illuminate\Validation\ValidationException;
 
 class SalaryDistributionController extends Controller
 {
-    public function __construct(protected PayrollPostingService $payrollPosting)
-    {
+    public function __construct(
+        protected PayrollPostingService $payrollPosting,
+        protected PaymentInstrumentService $paymentInstruments
+    ) {
     }
 
     public function index(Request $request)
     {
         $month = $request->query('month')
-            ? Carbon::parse($request->query('month') . '-01')
+            ? Carbon::parse($request->query('month').'-01')
             : Carbon::now()->startOfMonth();
 
         $from = $month->copy()->startOfMonth();
         $to = $month->copy()->endOfMonth();
 
-        $query = SalaryDistribution::with('employee')
+        $query = SalaryDistribution::with(['employee', 'paymentInstrument.account'])
             ->whereBetween('period_start', [$from, $to]);
 
         if ($employeeId = $request->query('employee_id')) {
@@ -83,15 +86,22 @@ class SalaryDistributionController extends Controller
 
     public function create()
     {
+        $defaultInstrument = $this->paymentInstruments->defaultInstrument();
         $employees = Employee::orderBy('name')->get();
         $distribution = new SalaryDistribution([
             'period_start' => now()->startOfMonth(),
             'period_end' => now()->endOfMonth(),
             'payment_type' => 'bank',
-            'payment_account_key' => 'bank_default',
+            'payment_account_key' => $defaultInstrument?->slug ?? 'bank_default',
+            'payment_instrument_id' => $defaultInstrument?->id,
         ]);
 
-        return view('admin.finance.salary_distributions.create', compact('employees', 'distribution'));
+        return view('admin.finance.salary_distributions.create', [
+            'employees' => $employees,
+            'distribution' => $distribution,
+            'paymentCategories' => $this->paymentInstruments->categoriesForDepositSelect(),
+            'defaultPaymentInstrumentId' => $defaultInstrument?->id,
+        ]);
     }
 
     public function store(Request $request)
@@ -114,11 +124,13 @@ class SalaryDistributionController extends Controller
 
     public function edit(SalaryDistribution $salaryDistribution)
     {
-        $employees = Employee::orderBy('name')->get();
+        $defaultInstrument = $this->paymentInstruments->defaultInstrument();
 
         return view('admin.finance.salary_distributions.edit', [
             'distribution' => $salaryDistribution,
-            'employees' => $employees,
+            'employees' => Employee::orderBy('name')->get(),
+            'paymentCategories' => $this->paymentInstruments->categoriesForDepositSelect(),
+            'defaultPaymentInstrumentId' => $salaryDistribution->payment_instrument_id ?: $defaultInstrument?->id,
         ]);
     }
 
@@ -151,7 +163,7 @@ class SalaryDistributionController extends Controller
     {
         $salaryDistribution = $request->route('salaryDistribution');
 
-        return $request->validate([
+        $data = $request->validate([
             'employee_id' => [
                 'required',
                 'exists:employees,id',
@@ -173,10 +185,41 @@ class SalaryDistributionController extends Controller
             'overtime_pay' => 'nullable|numeric|min:0',
             'payment_method' => 'nullable|string|max:50',
             'payment_type' => 'required|in:bank,cash,payable',
-            'payment_account_key' => 'required|string|max:100',
+            'payment_instrument_id' => [
+                Rule::requiredIf(fn () => $request->input('payment_type') !== 'payable'),
+                'nullable',
+                Rule::exists('payment_instruments', 'id')->where(fn ($q) => $q->where('is_active', true)),
+            ],
             'remarks' => 'nullable|string|max:255',
             'document' => 'nullable|file|max:10240',
         ]);
+
+        if (($data['payment_type'] ?? null) === 'payable') {
+            $data['payment_instrument_id'] = null;
+            $data['payment_account_key'] = 'salary_payable';
+        } else {
+            [$instrumentId, $accountKey] = $this->paymentInstruments->resolveDeposit(
+                isset($data['payment_instrument_id']) ? (int) $data['payment_instrument_id'] : null
+            );
+            $data['payment_instrument_id'] = $instrumentId;
+            $data['payment_account_key'] = $accountKey;
+            $data['payment_type'] = $this->paymentTypeFromInstrument($instrumentId, $data['payment_type']);
+        }
+
+        unset($data['document']);
+
+        return $data;
+    }
+
+    protected function paymentTypeFromInstrument(?int $instrumentId, string $fallback): string
+    {
+        if (! $instrumentId) {
+            return $fallback;
+        }
+
+        $instrument = \App\Models\PaymentInstrument::with('category')->find($instrumentId);
+
+        return $instrument?->category?->postingPaymentType() ?? $fallback;
     }
 
     protected function persistDistribution(array $data, ?SalaryDistribution $salaryDistribution = null): SalaryDistribution

@@ -120,12 +120,6 @@ export function registerBomForm(Alpine) {
             const recipe = this.previewRecipe();
             if (!recipe) return 0;
 
-            if (recipe.material_unit_cost !== null
-                && recipe.material_unit_cost !== undefined
-                && recipe.material_unit_cost !== '') {
-                return parseFloat(recipe.material_unit_cost) || 0;
-            }
-
             return (recipe.items || []).reduce((sum, item) => {
                 const qty = parseFloat(item.quantity) || 0;
                 const cost = parseFloat(item.unit_cost);

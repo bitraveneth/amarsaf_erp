@@ -389,7 +389,7 @@ class DashboardInsightsService
                 'label' => 'Low stock SKUs',
                 'value' => number_format($lowStock),
                 'caption' => 'At or below reorder level',
-                'href' => route('admin.inventory.low-stock'),
+                'href' => route('admin.reports.low-stock'),
                 'tone' => $lowStock > 0 ? 'error' : 'neutral',
             ],
             [
@@ -622,7 +622,7 @@ class DashboardInsightsService
             'cash-flow',
             'ar-aging',
             'inventory-valuation',
-            'production-variance',
+            'production-summary',
             'agent-performance',
         ];
 

@@ -257,6 +257,17 @@
                     <p class="text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
                 @enderror
             </div>
+
+            <div class="space-y-2 md:col-span-2">
+                <x-admin.form.payment-instrument-select
+                    label="Paid from"
+                    :selected="old('payment_instrument_id', $campaign->payment_instrument_id ?? $defaultPaymentInstrumentId ?? null)"
+                    :categories="$paymentCategories ?? []"
+                    :required="false"
+                    input-class="w-full rounded-xl border border-gray-200 bg-white/50 px-4 py-3 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800/50 dark:text-white"
+                    hint="Used when status is Running or Completed and cost posts to the ledger."
+                />
+            </div>
         </div>
         
         <!-- Performance Summary (calculated fields) -->

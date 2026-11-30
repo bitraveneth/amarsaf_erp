@@ -128,6 +128,21 @@ class Account extends Model
             ->all();
     }
 
+    public function isCreditNormal(): bool
+    {
+        return in_array($this->type, ['liability', 'equity', 'income'], true);
+    }
+
+    /**
+     * Natural signed net: assets/expenses debit−credit; liabilities/equity/income credit−debit.
+     */
+    public function signedNet(float $debit, float $credit): float
+    {
+        return $this->isCreditNormal()
+            ? round($credit - $debit, 2)
+            : round($debit - $credit, 2);
+    }
+
     public function rollupBalance(?Carbon $from = null, ?Carbon $to = null): array
     {
         $ids = $this->ledgerDescendantIds();
@@ -154,7 +169,7 @@ class Account extends Model
         return [
             'debit' => $debit,
             'credit' => $credit,
-            'balance' => round($debit - $credit, 2),
+            'balance' => $this->signedNet($debit, $credit),
         ];
     }
 }

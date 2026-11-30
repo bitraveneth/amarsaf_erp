@@ -285,9 +285,12 @@
                     @foreach($invoice->receipts as $receipt)
                         <div class="flex items-center justify-between rounded-lg bg-gray-50 p-3 dark:bg-gray-800/30">
                             <div>
-                                <div class="flex items-center gap-2">
-                                    <span class="text-xs font-medium text-gray-900 dark:text-white">{{ $receipt->payment_method ?? '—' }}</span>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-xs font-medium text-gray-900 dark:text-white">{{ $receipt->depositLabel() }}</span>
                                     <span class="text-xs text-gray-500 dark:text-gray-400">{{ $receipt->received_at?->format('d M Y') }}</span>
+                                    @if($receipt->payment_method)
+                                        <span class="text-xs text-gray-400 dark:text-gray-500">· {{ str_replace('_', ' ', $receipt->payment_method) }}</span>
+                                    @endif
                                 </div>
                                 @if($receipt->notes)
                                     <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ $receipt->notes }}</p>
@@ -362,9 +365,12 @@
     </div>
 
     <!-- Receipt Modal -->
-    <div id="receipt-modal" 
+    <div id="receipt-modal"
          class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/50 p-4 backdrop-blur-sm dark:bg-gray-900/80"
-         style="display: none;">
+         style="display: none;"
+         @if(old('received_at') !== null && $errors->any())
+             data-open-on-load="1"
+         @endif>
         <div class="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-gray-200 bg-white shadow-theme-xl dark:border-gray-700 dark:bg-gray-900">
             <div class="flex items-center justify-between border-b border-gray-100 px-6 py-4 dark:border-gray-800">
                 <div class="flex items-center gap-3">
@@ -409,24 +415,42 @@
                                    required
                                    class="w-full rounded-lg border border-gray-300 bg-white pl-12 pr-4 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                         </div>
+                        @error('amount')
+                            <p class="mt-1 text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
+                        @enderror
                     </div>
-                    
-                    <div>
-                        <label for="modal_payment_method" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Payment Method
+
+                    <div class="sm:col-span-2">
+                        <label for="modal_payment_instrument_id" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                            Received into <span class="text-error-500">*</span>
                         </label>
-                        <select name="payment_method" 
-                                id="modal_payment_method"
+                        @php
+                            $selectedInstrument = (int) old('payment_instrument_id', $defaultPaymentInstrumentId ?? 0);
+                        @endphp
+                        <select name="payment_instrument_id"
+                                id="modal_payment_instrument_id"
+                                required
                                 class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                            @php
-                                $currentMethod = strtolower(old('payment_method', 'bank_transfer'));
-                            @endphp
-                            <option value="bank_transfer"{{ $currentMethod === 'bank_transfer' ? ' selected' : '' }}>Bank Transfer</option>
-                            <option value="cash"{{ $currentMethod === 'cash' ? ' selected' : '' }}>Cash</option>
-                            <option value="cheque"{{ $currentMethod === 'cheque' ? ' selected' : '' }}>Cheque</option>
-                            <option value="mobile_banking"{{ $currentMethod === 'mobile_banking' ? ' selected' : '' }}>Mobile Banking</option>
-                            <option value="other"{{ $currentMethod === 'other' ? ' selected' : '' }}>Other</option>
+                            @forelse($paymentCategories ?? [] as $paymentCategory)
+                                <optgroup label="{{ $paymentCategory->name }}">
+                                    @foreach($paymentCategory->instruments as $instrument)
+                                        <option value="{{ $instrument->id }}" @selected($selectedInstrument === (int) $instrument->id)>
+                                            {{ $instrument->label() }}
+                                            @if($instrument->account) → {{ $instrument->account->code }} @endif
+                                        </option>
+                                    @endforeach
+                                </optgroup>
+                            @empty
+                                <option value="">No bank or cash accounts configured</option>
+                            @endforelse
                         </select>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            Posts to this ledger account. Manage banks and cash in
+                            <a href="{{ route('admin.payment-methods.index') }}" class="text-brand-600 hover:underline dark:text-brand-400">Payment methods</a>.
+                        </p>
+                        @error('payment_instrument_id')
+                            <p class="mt-1 text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
+                        @enderror
                     </div>
                     
                     <div>

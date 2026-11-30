@@ -138,7 +138,8 @@ Additional account names appear in ledger postings (e.g. Purchases, Input VAT, S
 
 ```
 Net Sales        = Sales Revenue (credit) - Sales Returns (debit)
-COGS (estimated) = Sum of (invoice qty × avg production material_unit_cost per product)
+COGS (formal) = posted ledger consumption (`raw_material_consumption`) from WAC + BOM production / invoice COGS journals.
+Estimated ops cost on production runs may still show run `material_unit_cost` for factory review — P&L truth is GL.
 Gross Profit     = Net Sales - COGS
 Operating costs  = Commission Expense + Expenses module + Customer gifts + Campaigns + Payroll
 Net Profit       = Gross Profit - Operating costs

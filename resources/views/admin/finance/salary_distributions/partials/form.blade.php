@@ -238,58 +238,40 @@
     </div>
     
     <div class="form-grid grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6">
-        {{-- GL payment routing --}}
-        <div class="flex flex-col gap-1.5">
+        {{-- Pay now vs accrue (liability) --}}
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
             <label for="payment_type" class="text-theme-sm font-medium text-gray-700 dark:text-gray-300">
-                GL payment type <span class="text-error-500">*</span>
+                When is salary paid? <span class="text-error-500">*</span>
             </label>
             @php $paymentType = old('payment_type', $distribution->payment_type ?? 'bank'); @endphp
-            <select id="payment_type" name="payment_type" required class="erp-input">
-                <option value="bank" @selected($paymentType === 'bank')>Paid from bank</option>
-                <option value="cash" @selected($paymentType === 'cash')>Paid from cash</option>
-                <option value="payable" @selected($paymentType === 'payable')>Accrued (salary payable)</option>
+            <select id="payment_type" name="payment_type" required class="erp-input"
+                    onchange="const sel=document.getElementById('payment_instrument_id'); const wrap=document.getElementById('salary-paid-from-wrap'); if(!sel) return; if(this.value==='payable'){ sel.required=false; sel.disabled=true; if(wrap) wrap.classList.add('hidden'); } else { sel.required=true; sel.disabled=false; if(wrap) wrap.classList.remove('hidden'); }">
+                <option value="bank" @selected(in_array($paymentType, ['bank', 'cash'], true))>Paid now from bank / cash</option>
+                <option value="payable" @selected($paymentType === 'payable')>Not paid yet — post to Salary payable</option>
             </select>
+            <p class="text-theme-xs text-gray-500 dark:text-gray-400">
+                <strong>Paid now</strong> reduces bank/cash. <strong>Not paid yet</strong> only books the expense and a payable (pay the bank later).
+            </p>
             @error('payment_type')<p class="text-theme-xs text-error-600">{{ $message }}</p>@enderror
         </div>
 
-        <div class="flex flex-col gap-1.5">
-            <label for="payment_account_key" class="text-theme-sm font-medium text-gray-700 dark:text-gray-300">
-                Bank / cash account key
-            </label>
-            <input id="payment_account_key" name="payment_account_key"
-                   value="{{ old('payment_account_key', $distribution->payment_account_key ?? 'bank_default') }}"
-                   class="erp-input" required>
-            @error('payment_account_key')<p class="text-theme-xs text-error-600">{{ $message }}</p>@enderror
+        <div id="salary-paid-from-wrap" @class(['sm:col-span-2', 'hidden' => $paymentType === 'payable'])>
+            <x-admin.form.payment-instrument-select
+                :selected="old('payment_instrument_id', $distribution->payment_instrument_id ?? $defaultPaymentInstrumentId ?? null)"
+                :categories="$paymentCategories ?? []"
+                :required="$paymentType !== 'payable'"
+                label="Paid from"
+                hint="Which bank or cash account the salary leaves."
+            />
         </div>
-
-        {{-- Payment Method --}}
-        <div class="flex flex-col gap-1.5">
-            <label for="payment_method" class="text-theme-sm font-medium text-gray-700 dark:text-gray-300">
-                Payment method
-                <span class="text-theme-xs font-normal text-gray-500 dark:text-gray-400 ml-1">(optional)</span>
-            </label>
-            @php
-                $currentMethod = old('payment_method', $distribution->payment_method ?? 'bank');
-            @endphp
-            <div class="relative">
-                <select id="payment_method" 
-                        name="payment_method"
-                        class="h-11 w-full appearance-none rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-theme-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-none focus:ring-4 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:focus:border-brand-700">
-                    <option value="" class="dark:bg-gray-900">Select payment method</option>
-                    <option value="bank" {{ $currentMethod === 'bank' ? 'selected' : '' }} class="dark:bg-gray-900">Bank Transfer</option>
-                    <option value="cash" {{ $currentMethod === 'cash' ? 'selected' : '' }} class="dark:bg-gray-900">Cash</option>
-                    <option value="cheque" {{ $currentMethod === 'cheque' ? 'selected' : '' }} class="dark:bg-gray-900">Cheque</option>
-                    <option value="online" {{ $currentMethod === 'online' ? 'selected' : '' }} class="dark:bg-gray-900">Online Payment</option>
-                </select>
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" 
-                     class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 pointer-events-none">
-                    <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </div>
-            @error('payment_method')
-                <p class="text-theme-xs text-error-600 dark:text-error-400">{{ $message }}</p>
-            @enderror
-        </div>
+        @if($paymentType === 'payable')
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    const sel = document.getElementById('payment_instrument_id');
+                    if (sel) { sel.required = false; sel.disabled = true; }
+                });
+            </script>
+        @endif
 
         {{-- Document Upload --}}
         <div class="flex flex-col gap-1.5">

@@ -48,7 +48,7 @@
             'icon' => 'production',
         ],
         [
-            'href' => route('admin.inventory.low-stock'),
+            'href' => route('admin.reports.low-stock'),
             'label' => 'Low stock',
             'hint' => 'Reorder alerts',
             'icon' => 'alert',

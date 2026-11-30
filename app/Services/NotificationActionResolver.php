@@ -39,8 +39,8 @@ class NotificationActionResolver
                 return route('admin.batches.index');
             }
 
-            if (str_starts_with($key, 'low_stock_') && Route::has('admin.inventory.low-stock')) {
-                return route('admin.inventory.low-stock');
+            if (str_starts_with($key, 'low_stock_') && Route::has('admin.reports.low-stock')) {
+                return route('admin.reports.low-stock');
             }
 
             if (str_starts_with($key, 'delivery_exceptions_') && Route::has('admin.deliveries.index')) {

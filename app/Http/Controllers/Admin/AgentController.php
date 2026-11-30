@@ -11,6 +11,7 @@ use App\Models\AgentPriceList;
 use App\Models\KycDocumentType;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\Accounting\PaymentInstrumentService;
 use App\Support\AgentCommissionSync;
 use App\Support\AgentCreditSummary;
 use App\Support\AgentKycDocuments;
@@ -20,6 +21,11 @@ use Illuminate\Support\Facades\Schema;
 
 class AgentController extends Controller
 {
+    public function __construct(
+        protected PaymentInstrumentService $paymentInstruments
+    ) {
+    }
+
     public function index(Request $request)
     {
         $search = $request->query('q');
@@ -93,14 +99,17 @@ class AgentController extends Controller
 
         $commercial = AgentCommissionSync::summary($agent);
         $credit = AgentCreditSummary::forAgent($agent);
+        $defaultInstrument = $this->paymentInstruments->defaultInstrument();
 
-        return view('admin.agents.show', compact(
-            'agent',
-            'kycDocuments',
-            'tab',
-            'commercial',
-            'credit',
-        ));
+        return view('admin.agents.show', [
+            'agent' => $agent,
+            'kycDocuments' => $kycDocuments,
+            'tab' => $tab,
+            'commercial' => $commercial,
+            'credit' => $credit,
+            'paymentCategories' => $this->paymentInstruments->categoriesForDepositSelect(),
+            'defaultPaymentInstrumentId' => $defaultInstrument?->id,
+        ]);
     }
 
     public function update(Request $request, Agent $agent)

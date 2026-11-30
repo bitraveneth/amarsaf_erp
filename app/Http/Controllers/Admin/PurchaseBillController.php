@@ -13,16 +13,19 @@ use App\Models\StockEntry;
 use App\Models\Warehouse;
 use App\Services\Accounting\AccountingService;
 use App\Services\Accounting\InventoryAccountingService;
+use App\Services\Accounting\PaymentInstrumentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class PurchaseBillController extends Controller
 {
     public function __construct(
         protected AccountingService $accounting,
-        protected InventoryAccountingService $inventoryAccounting
+        protected InventoryAccountingService $inventoryAccounting,
+        protected PaymentInstrumentService $paymentInstruments
     ) {
     }
 
@@ -51,9 +54,14 @@ class PurchaseBillController extends Controller
 
     public function show(PurchaseBill $bill)
     {
-        $bill->load(['supplier', 'warehouse', 'items.product', 'payments']);
+        $bill->load(['supplier', 'warehouse', 'items.product', 'payments.paymentInstrument.account']);
+        $defaultInstrument = $this->paymentInstruments->defaultInstrument();
 
-        return view('admin.bills.show', compact('bill'));
+        return view('admin.bills.show', [
+            'bill' => $bill,
+            'paymentCategories' => $this->paymentInstruments->categoriesForDepositSelect(),
+            'defaultPaymentInstrumentId' => $defaultInstrument?->id,
+        ]);
     }
 
     public function create()
@@ -219,6 +227,10 @@ class PurchaseBillController extends Controller
             'amount' => 'nullable|numeric|min:0.01',
             'paid_at' => 'nullable|date',
             'method' => 'nullable|string|max:100',
+            'payment_instrument_id' => [
+                'nullable',
+                Rule::exists('payment_instruments', 'id')->where(fn ($q) => $q->where('is_active', true)),
+            ],
         ]);
 
         $amount = isset($data['amount']) ? (float) $data['amount'] : (float) $bill->outstanding;
@@ -236,11 +248,20 @@ class PurchaseBillController extends Controller
             return $redirectTo()->withErrors(['amount' => 'Payment amount exceeds the remaining amount due for this bill.']);
         }
 
+        // Index "Pay bill" has no picker — fall back to default bank/cash instrument.
+        [$instrumentId, $accountKey, $depositKey] = $this->paymentInstruments->resolveDeposit(
+            isset($data['payment_instrument_id']) ? (int) $data['payment_instrument_id'] : null
+        );
+
         $this->recordBillPayment(
             $bill,
             $amount,
             Carbon::parse($data['paid_at'] ?? Carbon::today()),
-            $data['method'] ?? null
+            $data['method'] ?? null,
+            null,
+            $instrumentId,
+            $accountKey,
+            $depositKey
         );
 
         return $redirectTo()->with('status', 'Bill payment recorded.');
@@ -254,13 +275,21 @@ class PurchaseBillController extends Controller
             'paid_at' => 'nullable|date',
             'method' => 'nullable|string|max:100',
             'batch_reference' => 'nullable|string|max:100',
+            'payment_instrument_id' => [
+                'nullable',
+                Rule::exists('payment_instruments', 'id')->where(fn ($q) => $q->where('is_active', true)),
+            ],
         ]);
 
         $paidAt = Carbon::parse($data['paid_at'] ?? Carbon::today());
         $batchReference = trim((string) ($data['batch_reference'] ?? ''));
         if ($batchReference === '') {
-            $batchReference = 'PAYB-' . now()->format('Ymd-His');
+            $batchReference = 'PAYB-'.now()->format('Ymd-His');
         }
+
+        [$instrumentId, $accountKey, $depositKey] = $this->paymentInstruments->resolveDeposit(
+            isset($data['payment_instrument_id']) ? (int) $data['payment_instrument_id'] : null
+        );
 
         $bills = PurchaseBill::with('payments')
             ->whereIn('id', $data['bill_ids'])
@@ -269,7 +298,7 @@ class PurchaseBillController extends Controller
         $paidCount = 0;
         $totalPaid = 0.0;
 
-        DB::transaction(function () use ($bills, $paidAt, $data, $batchReference, &$paidCount, &$totalPaid) {
+        DB::transaction(function () use ($bills, $paidAt, $data, $batchReference, $instrumentId, $accountKey, $depositKey, &$paidCount, &$totalPaid) {
             foreach ($bills as $bill) {
                 $amount = (float) $bill->outstanding;
                 if ($amount <= 0) {
@@ -281,7 +310,10 @@ class PurchaseBillController extends Controller
                     $amount,
                     $paidAt,
                     $data['method'] ?? null,
-                    $batchReference
+                    $batchReference,
+                    $instrumentId,
+                    $accountKey,
+                    $depositKey
                 );
 
                 $paidCount++;
@@ -297,7 +329,7 @@ class PurchaseBillController extends Controller
 
         return redirect()
             ->route('admin.bills.index')
-            ->with('status', "Batch {$batchReference} recorded {$paidCount} bill payment(s) totalling BDT " . number_format($totalPaid, 2) . '.');
+            ->with('status', "Batch {$batchReference} recorded {$paidCount} bill payment(s) totalling BDT ".number_format($totalPaid, 2).'.');
     }
 
     protected function recordBillPayment(
@@ -305,28 +337,37 @@ class PurchaseBillController extends Controller
         float $amount,
         Carbon $paidAt,
         ?string $method = null,
-        ?string $batchReference = null
+        ?string $batchReference = null,
+        ?int $instrumentId = null,
+        ?string $accountKey = null,
+        ?string $depositKey = null
     ): BillPayment {
         $amount = round($amount, 2);
+
+        if ($depositKey === null) {
+            [$instrumentId, $accountKey, $depositKey] = $this->paymentInstruments->resolveDeposit($instrumentId);
+        }
 
         $payment = BillPayment::create([
             'purchase_bill_id' => $bill->id,
             'amount' => $amount,
             'paid_at' => $paidAt,
             'method' => $method,
+            'payment_account_key' => $accountKey,
+            'payment_instrument_id' => $instrumentId,
             'batch_reference' => $batchReference,
         ]);
 
         $description = $batchReference
             ? "Batch payment {$batchReference} for {$bill->number}"
-            : 'Payment for ' . $bill->number;
+            : 'Payment for '.$bill->number;
 
         $this->accounting->post(
             'bill_payment',
             $paidAt,
             [
                 ['account_key' => 'accounts_payable', 'debit' => $amount, 'credit' => 0],
-                ['account_key' => 'bank_default', 'debit' => 0, 'credit' => $amount],
+                ['account_key' => $depositKey, 'debit' => 0, 'credit' => $amount],
             ],
             [
                 'description' => $description,

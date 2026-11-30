@@ -8,7 +8,7 @@
     'open' => true,
 ])
 
-<details {{ $attributes->class(['erp-quick-guide mt-6']) }} @if($open) open @endif>
+<details {{ $attributes->class(['erp-quick-guide mt-6 print-hidden print:hidden']) }} @if($open) open @endif>
     <summary class="erp-quick-guide__summary">
         <span>
             <span class="erp-quick-guide__kicker">{{ $kicker }}</span>

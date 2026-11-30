@@ -29,7 +29,6 @@ return [
         'other_income' => 'other_income',
         'cogs' => 'raw_material_consumption',
         'raw_material_consumption' => 'raw_material_consumption',
-        'packing_material_consumption' => 'packing_material_consumption',
         'inventory_write_off' => 'inventory_write_off',
         'purchases' => 'purchases',
         'commission_expense' => 'commission_expense',

@@ -135,7 +135,7 @@
                         <th class="is-right">Advance</th>
                         <th class="is-right">Applied</th>
                         <th class="is-right">Available</th>
-                        <th>Method</th>
+                        <th>Received into</th>
                         <th>Status</th>
                     </tr>
                 </thead>
@@ -162,9 +162,14 @@
                             <td class="is-right"><span class="erp-table-num">{{ $currency }} {{ number_format($advance->applied_amount, 2) }}</span></td>
                             <td class="is-right"><span class="erp-table-num">{{ $currency }} {{ number_format($advance->available_amount, 2) }}</span></td>
                             <td>
-                                <p class="erp-table-cell">{{ $advance->payment_method ? ucfirst(str_replace('_', ' ', $advance->payment_method)) : '—' }}</p>
-                                @if($advance->reference)
-                                    <p class="erp-caption">{{ $advance->reference }}</p>
+                                <p class="erp-table-cell">{{ $advance->depositLabel() }}</p>
+                                @if($advance->payment_method || $advance->reference)
+                                    <p class="erp-caption">
+                                        {{ collect([
+                                            $advance->payment_method ? ucfirst(str_replace('_', ' ', $advance->payment_method)) : null,
+                                            $advance->reference,
+                                        ])->filter()->implode(' · ') }}
+                                    </p>
                                 @endif
                             </td>
                             <td>

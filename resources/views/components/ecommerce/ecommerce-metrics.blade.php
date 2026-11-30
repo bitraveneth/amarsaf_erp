@@ -74,7 +74,7 @@
             'caption' => 'Sellable items at or below reorder level',
             'tone' => 'error',
             'icon' => 'alert',
-            'href' => route('admin.inventory.low-stock'),
+            'href' => route('admin.reports.low-stock'),
         ],
     ];
 

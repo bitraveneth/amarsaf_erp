@@ -227,7 +227,7 @@ class AdminController extends Controller
                 'value' => $lowStockAlertCount,
                 'caption' => 'Sellable items at or below reorder level',
                 'tone' => $lowStockAlertCount > 0 ? 'error' : 'neutral',
-                'href' => route('admin.inventory.low-stock'),
+                'href' => route('admin.reports.low-stock'),
             ],
             [
                 'label' => 'Overdue invoices',

@@ -315,11 +315,12 @@
                             <input type="date" name="paid_at" value="{{ old('paid_at', now()->format('Y-m-d')) }}"
                                    class="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                         </div>
-                        <div>
-                            <label class="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-500">Method</label>
-                            <input type="text" name="method" value="{{ old('method', 'Bank transfer') }}" placeholder="Bank transfer"
-                                   class="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                        </div>
+                        <x-admin.form.payment-instrument-select
+                            label="Paid from"
+                            :selected="old('payment_instrument_id', $defaultPaymentInstrumentId ?? null)"
+                            :categories="$paymentCategories ?? []"
+                            input-class="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                        />
                         <button type="submit" class="erp-order-btn erp-order-btn--success w-full justify-center">Post payment</button>
                     </form>
                 </div>

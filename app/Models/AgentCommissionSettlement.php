@@ -20,6 +20,8 @@ class AgentCommissionSettlement extends Model
         'paid_at',
         'payment_method',
         'payment_reference',
+        'payment_account_key',
+        'payment_instrument_id',
     ];
 
     protected $casts = [
@@ -34,5 +36,10 @@ class AgentCommissionSettlement extends Model
     public function agent()
     {
         return $this->belongsTo(Agent::class);
+    }
+
+    public function paymentInstrument()
+    {
+        return $this->belongsTo(PaymentInstrument::class);
     }
 }

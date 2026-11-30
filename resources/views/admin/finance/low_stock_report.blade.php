@@ -15,7 +15,6 @@
     <x-slot:actions>
         <x-report.header-actions>
             <x-report.hub-link category="operations" />
-            <a href="{{ route('admin.inventory.low-stock') }}" class="erp-btn-secondary">Inventory low stock</a>
             <x-report.export-actions module="low-stock-report" />
         </x-report.header-actions>
     </x-slot:actions>

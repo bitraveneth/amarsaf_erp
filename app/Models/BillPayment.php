@@ -14,6 +14,8 @@ class BillPayment extends Model
         'amount',
         'paid_at',
         'method',
+        'payment_account_key',
+        'payment_instrument_id',
         'batch_reference',
         'reconciled',
     ];
@@ -27,6 +29,11 @@ class BillPayment extends Model
     public function bill()
     {
         return $this->belongsTo(PurchaseBill::class, 'purchase_bill_id');
+    }
+
+    public function paymentInstrument()
+    {
+        return $this->belongsTo(PaymentInstrument::class);
     }
 }
 

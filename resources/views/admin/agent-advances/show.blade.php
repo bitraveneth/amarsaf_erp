@@ -13,9 +13,11 @@
         'partial' => 'erp-badge-warning',
         default => 'erp-badge-brand',
     };
+    $deposit = $advance->depositLabel();
     $method = $advance->payment_method
         ? ucfirst(str_replace('_', ' ', $advance->payment_method))
-        : 'Not recorded';
+        : null;
+    $receivedCaption = collect([$deposit, $method, $advance->reference])->filter()->implode(' · ');
 @endphp
 <div class="erp-page">
     <x-admin.page-header
@@ -36,7 +38,7 @@
                 'label' => 'Received',
                 'numeric' => number_format((float) $advance->amount, 2),
                 'currency' => $currency,
-                'caption' => $method . ($advance->reference ? ' · ' . $advance->reference : ''),
+                'caption' => $receivedCaption ?: 'Deposit account',
                 'href' => route('admin.agent-advances.show', $advance),
                 'tone' => 'brand',
                 'valueTone' => 'neutral',

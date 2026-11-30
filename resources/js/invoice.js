@@ -32,6 +32,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 hideReceiptModal();
             }
         });
+
+        // Re-open after validation errors on the receipt form
+        if (receiptModal.dataset.openOnLoad === '1') {
+            showReceiptModal();
+        }
     }
 
     // Credit note modal wiring

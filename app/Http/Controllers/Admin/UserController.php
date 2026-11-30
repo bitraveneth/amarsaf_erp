@@ -14,6 +14,7 @@ use App\Models\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -138,6 +139,9 @@ class UserController extends Controller
             ? UserPermission::where('user_id', $user->id)->pluck('allowed', 'permission_name')->map(fn ($value) => (bool) $value)->all()
             : [];
 
+        $actor = auth()->user();
+        $canManageCredentials = $this->canManageUserCredentials($actor, $user);
+
         return view('admin.users.access', compact(
             'user',
             'roles',
@@ -149,8 +153,69 @@ class UserController extends Controller
             'permissionOverrides',
             'hasUserRolesTable',
             'hasUserPermissionsTable',
-            'hasWarehouseScopesTable'
+            'hasWarehouseScopesTable',
+            'canManageCredentials'
         ));
+    }
+
+    public function updateCredentials(Request $request, User $user)
+    {
+        $this->ensureAdmin();
+
+        $actor = $request->user();
+
+        if (! $this->canManageUserCredentials($actor, $user)) {
+            abort(403, 'You do not have permission to change this user\'s login credentials.');
+        }
+
+        $emailChanging = $request->filled('email')
+            && strcasecmp((string) $request->input('email'), (string) $user->email) !== 0;
+
+        $data = $request->validate([
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id),
+            ],
+            'password' => ['nullable', 'string', 'min:8', 'max:191', 'confirmed'],
+            'confirm_email_change' => [
+                Rule::requiredIf(fn () => $emailChanging && (int) $actor->id !== (int) $user->id),
+                'nullable',
+                'accepted',
+            ],
+        ], [
+            'confirm_email_change.required' => 'Confirm that you intend to change this user\'s email.',
+            'confirm_email_change.accepted' => 'Confirm that you intend to change this user\'s email.',
+        ]);
+
+        if (! $emailChanging && blank($data['password'] ?? null)) {
+            return redirect()
+                ->route('admin.users.access.edit', $user)
+                ->withErrors(['password' => 'Enter a new password, or change the email, then save.']);
+        }
+
+        $user->email = $data['email'];
+
+        if (filled($data['password'] ?? null)) {
+            $user->password = $data['password'];
+            $user->remember_token = null;
+        }
+
+        $user->save();
+
+        $parts = [];
+        if ($emailChanging) {
+            $parts[] = 'email updated';
+        }
+        if (filled($data['password'] ?? null)) {
+            $parts[] = 'password reset';
+        }
+
+        return redirect()
+            ->route('admin.users.access.edit', $user)
+            ->with('status', 'Login credentials saved (' . implode(', ', $parts) . '). Share the new details securely.');
     }
 
     public function updateAccess(Request $request, User $user)
@@ -260,6 +325,27 @@ class UserController extends Controller
         if (! PermissionGate::can(auth()->user(), 'system.settings')) {
             abort(403, 'You do not have permission to manage users.');
         }
+    }
+
+    /**
+     * Super admin may reset credentials for anyone.
+     * Admin may reset credentials only for non–super-admin users.
+     */
+    protected function canManageUserCredentials(?User $actor, User $target): bool
+    {
+        if (! $actor) {
+            return false;
+        }
+
+        if (! $actor->hasAnyRole(['super_admin', 'admin'])) {
+            return false;
+        }
+
+        if ($target->hasRole('super_admin') && ! $actor->hasRole('super_admin')) {
+            return false;
+        }
+
+        return true;
     }
 
     protected function availableRoles(?User $actor = null): array

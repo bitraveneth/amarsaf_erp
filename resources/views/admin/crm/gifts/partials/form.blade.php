@@ -168,6 +168,17 @@
                 @enderror
             </div>
 
+            <div class="space-y-2 md:col-span-2 lg:col-span-3">
+                <x-admin.form.payment-instrument-select
+                    label="Paid from"
+                    :selected="old('payment_instrument_id', $gift->payment_instrument_id ?? $defaultPaymentInstrumentId ?? null)"
+                    :categories="$paymentCategories ?? []"
+                    :required="false"
+                    input-class="w-full rounded-xl border border-gray-200 bg-white/50 px-4 py-3 text-sm text-gray-900 focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 dark:border-gray-700 dark:bg-gray-800/50 dark:text-white"
+                    hint="Used when status is Given and the gift amount posts to the ledger."
+                />
+            </div>
+
             <!-- Campaign Code -->
             <div class="space-y-2">
                 <label for="campaign_code" class="block text-sm font-medium text-gray-700 dark:text-gray-300">

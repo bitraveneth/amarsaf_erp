@@ -182,6 +182,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::post('users', [UserController::class, 'store'])->middleware('perm:system.settings')->name('users.store');
     Route::get('users/{user}/access', [UserController::class, 'editAccess'])->middleware('perm:system.settings')->name('users.access.edit');
     Route::patch('users/{user}/access', [UserController::class, 'updateAccess'])->middleware('perm:system.settings')->name('users.access.update');
+    Route::patch('users/{user}/credentials', [UserController::class, 'updateCredentials'])->middleware('perm:system.settings')->name('users.credentials.update');
 
     // Permission manager (super admin)
     Route::get('permissions', [PermissionController::class, 'index'])->middleware('perm:permissions.manage')->name('permissions.index');
@@ -550,7 +551,6 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('reports/customer-statement', [ReportController::class, 'customerStatementReport'])->middleware('perm:reports.view')->name('reports.customer-statement');
     Route::get('reports/supplier-statement', [ReportController::class, 'supplierStatementReport'])->middleware('perm:reports.view')->name('reports.supplier-statement');
     Route::get('reports/journal-register', [ReportController::class, 'journalRegister'])->middleware('perm:reports.view')->name('reports.journal-register');
-    Route::get('reports/manufacturing-schedule', [ReportController::class, 'manufacturingSchedule'])->middleware('perm:reports.view')->name('reports.manufacturing-schedule');
     Route::get('reports/trial-balance', [ReportController::class, 'trialBalance'])->middleware('perm:reports.view')->name('reports.trial-balance');
     Route::get('reports/general-ledger', [ReportController::class, 'generalLedger'])->middleware('perm:reports.view')->name('reports.general-ledger');
     Route::get('reports/inventory-valuation', [ReportController::class, 'inventoryValuation'])->middleware('perm:reports.view')->name('reports.inventory-valuation');
@@ -559,7 +559,6 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('reports/vat-report', [ReportController::class, 'vat'])->middleware('perm:reports.view')->name('reports.vat');
     Route::get('reports/vat', fn (\Illuminate\Http\Request $request) => redirect()->route('admin.reports.vat', $request->query(), 301));
     Route::get('reports/vat/export', [ReportController::class, 'vatExport'])->middleware('perm:reports.view')->name('reports.vat.export');
-    Route::get('reports/production-variance', [ReportController::class, 'productionVariance'])->middleware('perm:reports.view')->name('reports.production-variance');
     Route::get('reports/batch-trace', [ReportController::class, 'batchTraceLookup'])->middleware('perm:reports.view')->name('reports.batch-trace');
     Route::get('reports/batch-trace/{batch}', [ReportController::class, 'batchTrace'])->middleware('perm:reports.view')->name('reports.batch-trace.show');
     Route::get('exports/tally', [TallyExportController::class, 'redirect'])->middleware('perm:accounting.manage')->name('exports.tally');

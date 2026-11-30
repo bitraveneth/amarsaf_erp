@@ -10,16 +10,19 @@ use App\Models\LogisticsBillPayment;
 use App\Models\TransportCarrier;
 use App\Services\Accounting\AccountingService;
 use App\Services\Accounting\LogisticsBillPostingService;
+use App\Services\Accounting\PaymentInstrumentService;
 use App\Support\LogisticsFreightEstimator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class LogisticsBillController extends Controller
 {
     public function __construct(
         protected LogisticsBillPostingService $posting,
         protected AccountingService $accounting,
+        protected PaymentInstrumentService $paymentInstruments,
     ) {
     }
 
@@ -203,10 +206,13 @@ class LogisticsBillController extends Controller
 
     public function show(LogisticsBill $logisticsBill)
     {
-        $logisticsBill->load(['transportCarrier', 'deliveryRoute', 'lines', 'payments']);
+        $logisticsBill->load(['transportCarrier', 'deliveryRoute', 'lines', 'payments.paymentInstrument.account']);
+        $defaultInstrument = $this->paymentInstruments->defaultInstrument();
 
         return view('admin.logistics.bills.show', [
             'bill' => $logisticsBill,
+            'paymentCategories' => $this->paymentInstruments->categoriesForDepositSelect(),
+            'defaultPaymentInstrumentId' => $defaultInstrument?->id,
         ]);
     }
 
@@ -216,6 +222,10 @@ class LogisticsBillController extends Controller
             'amount' => 'nullable|numeric|min:0.01',
             'paid_at' => 'nullable|date',
             'method' => 'nullable|string|max:100',
+            'payment_instrument_id' => [
+                'required',
+                Rule::exists('payment_instruments', 'id')->where(fn ($q) => $q->where('is_active', true)),
+            ],
         ]);
 
         $amount = round((float) ($data['amount'] ?? $logisticsBill->outstanding), 2);
@@ -224,7 +234,11 @@ class LogisticsBillController extends Controller
             return back()->withErrors(['amount' => 'Enter a valid payment amount up to the outstanding balance.']);
         }
 
-        DB::transaction(function () use ($logisticsBill, $data, $amount) {
+        [$instrumentId, $accountKey, $depositKey] = $this->paymentInstruments->resolveDeposit(
+            (int) $data['payment_instrument_id']
+        );
+
+        DB::transaction(function () use ($logisticsBill, $data, $amount, $instrumentId, $accountKey, $depositKey) {
             $paidAt = Carbon::parse($data['paid_at'] ?? Carbon::today());
 
             $payment = LogisticsBillPayment::create([
@@ -232,6 +246,8 @@ class LogisticsBillController extends Controller
                 'amount' => $amount,
                 'paid_at' => $paidAt,
                 'method' => $data['method'] ?? null,
+                'payment_account_key' => $accountKey,
+                'payment_instrument_id' => $instrumentId,
             ]);
 
             $this->accounting->post(
@@ -239,10 +255,10 @@ class LogisticsBillController extends Controller
                 $paidAt,
                 [
                     ['account_key' => 'trade_creditors', 'debit' => $amount, 'credit' => 0],
-                    ['account_key' => 'bank_default', 'debit' => 0, 'credit' => $amount],
+                    ['account_key' => $depositKey, 'debit' => 0, 'credit' => $amount],
                 ],
                 [
-                    'description' => 'Payment for ' . $logisticsBill->document_number,
+                    'description' => 'Payment for '.$logisticsBill->document_number,
                     'source_type' => LogisticsBillPayment::class,
                     'source_id' => $payment->id,
                 ]

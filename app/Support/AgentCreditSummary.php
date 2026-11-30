@@ -54,6 +54,7 @@ class AgentCreditSummary
         }
 
         $recentAdvances = AgentAdvance::query()
+            ->with('paymentInstrument.account')
             ->where('agent_id', $agent->id)
             ->orderByDesc('advanced_at')
             ->orderByDesc('id')

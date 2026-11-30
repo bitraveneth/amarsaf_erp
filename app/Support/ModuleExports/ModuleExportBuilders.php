@@ -350,13 +350,7 @@ class ModuleExportBuilders
             ->orderByDesc('id')
             ->get()
             ->map(function ($bom) {
-                $unitCost = $bom->material_unit_cost;
-                if (is_null($unitCost)) {
-                    $accumulated = $bom->items->sum(fn ($item) => is_null($item->unit_cost)
-                        ? 0
-                        : (float) $item->unit_cost * (float) $item->quantity);
-                    $unitCost = $accumulated > 0 ? $accumulated : null;
-                }
+                $unitCost = $bom->computedMaterialUnitCost();
 
                 return [
                     $bom->product?->name ?? '—',

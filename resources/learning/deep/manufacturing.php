@@ -21,6 +21,6 @@ return [
         ['q' => ['en' => 'Materials not consumed?', 'bn' => 'কাঁচামাল কাটছে না?'], 'a' => ['en' => 'Check: active BOM for product, enough RM stock in factory warehouse, production status reached confirm step.', 'bn' => 'চেক: সক্রিয় BOM, কারখানায় RM স্টক, উৎপাদন স্ট্যাটাস confirm পর্যন্ত।']],
     ],
     'report_links' => [
-        ['title' => ['en' => 'Production dashboard', 'bn' => 'উৎপাদন ড্যাশবোর্ড'], 'path' => '/admin/manufacturing-dashboard', 'desc' => ['en' => 'Runs, variance, output summary', 'bn' => 'রান, ভ্যারিয়েন্স, আউটপুট']],
+        ['title' => ['en' => 'Production dashboard', 'bn' => 'উৎপাদন ড্যাশবোর্ড'], 'path' => '/admin/manufacturing-dashboard', 'desc' => ['en' => 'Runs and output summary', 'bn' => 'রান ও আউটপুট সারাংশ']],
     ],
 ];

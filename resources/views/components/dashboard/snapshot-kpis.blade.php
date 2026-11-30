@@ -88,7 +88,7 @@
             'label' => 'Low stock alerts',
             'numeric' => number_format($lowStockAlertCount ?? 0),
             'caption' => 'Sellable items at or below reorder level',
-            'href' => route('admin.inventory.low-stock'),
+            'href' => route('admin.reports.low-stock'),
             'tone' => 'error',
             'valueTone' => ($lowStockAlertCount ?? 0) > 0 ? 'danger' : 'neutral',
             'icon' => 'alert',

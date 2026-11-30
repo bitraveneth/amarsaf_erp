@@ -21,6 +21,7 @@ class ExpenseCategory extends Model
         'payable_account_id',
         'default_payment_type',
         'default_payment_account_key',
+        'default_payment_instrument_id',
         'sort_order',
         'is_active',
     ];
@@ -38,6 +39,11 @@ class ExpenseCategory extends Model
     public function payableAccount(): BelongsTo
     {
         return $this->belongsTo(Account::class, 'payable_account_id');
+    }
+
+    public function defaultPaymentInstrument(): BelongsTo
+    {
+        return $this->belongsTo(PaymentInstrument::class, 'default_payment_instrument_id');
     }
 
     public function expenses(): HasMany
