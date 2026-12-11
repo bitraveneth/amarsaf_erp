@@ -267,9 +267,9 @@
                                             name="commissions[{{ $index }}][order_type]"
                                             class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                                         <option value="">All types</option>
-                                        @foreach(['regular', 'bulk', 'sample', 'return'] as $type)
-                                            <option value="{{ $type }}" {{ ($row['order_type'] ?? null) === $type ? 'selected' : '' }}>
-                                                {{ ucfirst($type) }}
+                                        @foreach(\App\Models\SalesMasterOption::query()->kind(\App\Models\SalesMasterOption::ORDER_TYPE)->get() as $type)
+                                            <option value="{{ $type->code }}" {{ ($row['order_type'] ?? null) === $type->code ? 'selected' : '' }}>
+                                                {{ $type->name }}
                                             </option>
                                         @endforeach
                                     </select>

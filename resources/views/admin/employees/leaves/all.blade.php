@@ -154,44 +154,41 @@
             </div>
         </div>
 
-        <!-- Leave Type Distribution (if multiple types) -->
-        @if($leaveTypes->count() > 1)
-        <div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
-            <div class="lg:col-span-1 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-                <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Leave Types</h3>
-                <div class="space-y-3">
-                    @foreach($leaveTypes as $type => $count)
+        @php
+            $typeTotal = (int) $typeCounts->sum();
+            $typeStyles = [
+                'annual' => ['chip' => 'bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300', 'bar' => 'bg-brand-500'],
+                'sick' => ['chip' => 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300', 'bar' => 'bg-orange-500'],
+                'casual' => ['chip' => 'bg-success-100 text-success-700 dark:bg-success-500/15 dark:text-success-300', 'bar' => 'bg-success-500'],
+                'maternity' => ['chip' => 'bg-pink-100 text-pink-700 dark:bg-pink-500/15 dark:text-pink-300', 'bar' => 'bg-pink-500'],
+                'paternity' => ['chip' => 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300', 'bar' => 'bg-blue-500'],
+                'unpaid' => ['chip' => 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300', 'bar' => 'bg-gray-500'],
+                'other' => ['chip' => 'bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300', 'bar' => 'bg-purple-500'],
+            ];
+        @endphp
+        @if($typeCounts->isNotEmpty())
+            <div>
+                <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Leave types</h2>
+                <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+                    @foreach($typeCounts as $type => $count)
                         @php
-                            $percentage = $totalLeaves > 0 ? round(($count / $totalLeaves) * 100) : 0;
-                            $typeColors = [
-                                'annual' => 'bg-brand-500',
-                                'sick' => 'bg-orange-500',
-                                'casual' => 'bg-success-500',
-                                'maternity' => 'bg-pink-500',
-                                'paternity' => 'bg-blue-500',
-                                'unpaid' => 'bg-gray-500',
-                            ];
-                            $typeColor = $typeColors[$type] ?? 'bg-brand-500';
+                            $percentage = $typeTotal > 0 ? round(($count / $typeTotal) * 100) : 0;
+                            $style = $typeStyles[strtolower((string) $type)] ?? $typeStyles['other'];
                         @endphp
-                        <div>
-                            <div class="flex items-center justify-between text-xs mb-1">
-                                <span class="font-medium text-gray-700 dark:text-gray-300 capitalize">{{ $type }}</span>
-                                <span class="text-gray-600 dark:text-gray-400">{{ $count }} ({{ $percentage }}%)</span>
-                            </div>
-                            <div class="w-full bg-gray-200 rounded-full h-1.5 dark:bg-gray-700">
-                                <div class="{{ $typeColor }} h-1.5 rounded-full" style="width: {{ $percentage }}%"></div>
+                        <div class="relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
+                            <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize {{ $style['chip'] }}">{{ $type ?: 'Other' }}</span>
+                            <p class="mt-3 text-3xl font-bold text-gray-900 dark:text-white">{{ $count }}</p>
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $percentage }}% of requests</p>
+                            <div class="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+                                <div class="{{ $style['bar'] }} h-1.5 rounded-full" style="width: {{ $percentage }}%"></div>
                             </div>
                         </div>
                     @endforeach
                 </div>
             </div>
-
-            <!-- Leave Requests Table -->
-            <div class="lg:col-span-3 rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
-        @else
-            <!-- Leave Requests Table (Full Width) -->
-            <div class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
         @endif
+
+        <div class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
             <div class="border-b border-gray-100 px-6 py-4 dark:border-gray-800">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
@@ -239,7 +236,7 @@
                                     'paternity' => 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400',
                                     'unpaid' => 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400',
                                 ];
-                                $typeColor = $typeColors[$leave->type] ?? 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400';
+                                $typeColor = $typeColors[strtolower((string) $leave->type)] ?? 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400';
                                 
                                 $daysCount = $leave->start_date && $leave->end_date ? $leave->start_date->diffInDays($leave->end_date) + 1 : 1;
                             @endphp

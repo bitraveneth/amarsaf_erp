@@ -53,11 +53,23 @@
                         @error('employee_id')<p class="po-create__error">{{ $message }}</p>@enderror
                     </div>
                     <div class="po-create__field">
-                        <label for="reference" class="po-create__label">Contract reference <span class="po-create__req">*</span></label>
-                        <input type="text" id="reference" name="reference" required
-                               value="{{ old('reference', $contract->reference ?? '') }}"
-                               placeholder="CT-2026-001" class="po-create__input">
-                        @error('reference')<p class="po-create__error">{{ $message }}</p>@enderror
+                        <label class="po-create__label">Contract reference</label>
+                        <p class="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-300">
+                            Assigned when you save. Next number: <span class="font-semibold text-gray-900 dark:text-white">{{ \App\Models\EmployeeContract::nextReference() }}</span>
+                        </p>
+                    </div>
+                    <div class="po-create__field po-create__field--wide">
+                        <label for="contract_template_id" class="po-create__label">Contract template</label>
+                        @php
+                            $contractTemplates = \App\Models\ContractTemplate::query()->orderByDesc('is_default')->orderBy('name')->get();
+                            $selectedTemplate = old('contract_template_id', $contractTemplates->firstWhere('is_default', true)?->id);
+                        @endphp
+                        <select id="contract_template_id" name="contract_template_id" class="po-create__input">
+                            @foreach($contractTemplates as $template)
+                                <option value="{{ $template->id }}" @selected((string) $selectedTemplate === (string) $template->id)>{{ $template->name }}</option>
+                            @endforeach
+                        </select>
+                        <p class="mt-1 text-xs text-gray-500">The printed paper uses this wording in English or Bangla.</p>
                     </div>
                     <div class="po-create__field">
                         <label for="status" class="po-create__label">Status <span class="po-create__req">*</span></label>
@@ -94,16 +106,12 @@
                     </div>
                     <div class="po-create__field po-create__field--wide">
                         <label for="working_schedule" class="po-create__label">Working schedule</label>
-                        <input type="text" id="working_schedule" name="working_schedule" list="working-schedules"
-                               value="{{ old('working_schedule', $contract->working_schedule ?? '') }}"
-                               placeholder="Mon–Sat, 9:00–17:00" class="po-create__input">
-                        @isset($workingSchedules)
-                            <datalist id="working-schedules">
-                                @foreach($workingSchedules as $schedule)
-                                    <option value="{{ $schedule }}"></option>
-                                @endforeach
-                            </datalist>
-                        @endisset
+                        <select id="working_schedule" name="working_schedule" class="po-create__input">
+                            <option value="">Select a schedule</option>
+                            @foreach($workingSchedules ?? [] as $schedule)
+                                <option value="{{ $schedule }}" @selected(old('working_schedule', $contract->working_schedule ?? '') === $schedule)>{{ $schedule }}</option>
+                            @endforeach
+                        </select>
                         @error('working_schedule')<p class="po-create__error">{{ $message }}</p>@enderror
                     </div>
                 </div>

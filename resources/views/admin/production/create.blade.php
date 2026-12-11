@@ -82,6 +82,7 @@
                                    step="1" min="1" required placeholder="e.g. 500"
                                    class="po-create__input">
                             @error('quantity')<p class="po-create__error">{{ $message }}</p>@enderror
+                            <p id="material-stock-warning" class="po-create__error hidden"></p>
                         </div>
 
                         <div class="po-create__field">
@@ -100,8 +101,9 @@
                         <div class="po-create__field">
                             <label for="line" class="po-create__label">Production line</label>
                             <select id="line" name="line" x-model="line" class="po-create__input">
-                                <option value="Line 1">Line 1</option>
-                                <option value="Line 2">Line 2</option>
+                                @foreach($lineChoices as $lineName)
+                                    <option value="{{ $lineName }}">{{ $lineName }}</option>
+                                @endforeach
                             </select>
                             @error('line')<p class="po-create__error">{{ $message }}</p>@enderror
                         </div>
@@ -109,9 +111,9 @@
                         <div class="po-create__field">
                             <label for="shift" class="po-create__label">Shift</label>
                             <select id="shift" name="shift" x-model="shift" class="po-create__input">
-                                <option value="Morning">Morning</option>
-                                <option value="Evening">Evening</option>
-                                <option value="Night">Night</option>
+                                @foreach($shiftChoices as $shiftName)
+                                    <option value="{{ $shiftName }}">{{ $shiftName }}</option>
+                                @endforeach
                             </select>
                             @error('shift')<p class="po-create__error">{{ $message }}</p>@enderror
                         </div>
@@ -337,8 +339,8 @@
                    class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 shadow-theme-xs hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-white/[0.03]">
                     Cancel
                 </a>
-                <button type="submit"
-                        class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white shadow-theme-sm hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/50">
+                <button type="submit" id="record-production-run"
+                        class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white shadow-theme-sm hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/50 disabled:cursor-not-allowed disabled:opacity-50">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                     </svg>

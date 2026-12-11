@@ -227,9 +227,10 @@
                             <select id="line" 
                                     name="line"
                                     class="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                                @php($line = old('line', $run->line ?? 'Line 1'))
-                                <option value="Line 1" {{ $line === 'Line 1' ? 'selected' : '' }}>Line 1</option>
-                                <option value="Line 2" {{ $line === 'Line 2' ? 'selected' : '' }}>Line 2</option>
+                                @php($line = old('line', $run->line ?? ($lineChoices[0] ?? '')))
+                                @foreach($lineChoices as $lineName)
+                                    <option value="{{ $lineName }}" {{ $line === $lineName ? 'selected' : '' }}>{{ $lineName }}</option>
+                                @endforeach
                             </select>
                         </div>
                         @error('line')
@@ -251,10 +252,10 @@
                             <select id="shift" 
                                     name="shift"
                                     class="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                                @php($shift = old('shift', $run->shift ?? 'Morning'))
-                                <option value="Morning" {{ $shift === 'Morning' ? 'selected' : '' }}>Morning</option>
-                                <option value="Evening" {{ $shift === 'Evening' ? 'selected' : '' }}>Evening</option>
-                                <option value="Night" {{ $shift === 'Night' ? 'selected' : '' }}>Night</option>
+                                @php($shift = old('shift', $run->shift ?? ($shiftChoices[0] ?? '')))
+                                @foreach($shiftChoices as $shiftName)
+                                    <option value="{{ $shiftName }}" {{ $shift === $shiftName ? 'selected' : '' }}>{{ $shiftName }}</option>
+                                @endforeach
                             </select>
                         </div>
                         @error('shift')

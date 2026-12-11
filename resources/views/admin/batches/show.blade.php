@@ -1,31 +1,15 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="max-w-5xl mx-auto space-y-8">
-    {{-- Header --}}
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex items-center gap-4">
-            <div class="relative">
-                <div class="absolute -inset-1 rounded-full bg-gradient-to-r from-brand-500 to-brand-600 blur opacity-25"></div>
-                <div class="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-600 text-white shadow-lg">
-                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 9.75l7.5-6 7.5 6M4.5 9.75v9.75a.75.75 0 00.75.75H9.75v-6h4.5v6h4.5a.75.75 0 00.75-.75V9.75" />
-                    </svg>
-                </div>
-            </div>
-            <div>
-                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
-                    Batch trace: {{ $batch->batch_code }}
-                </h1>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                    {{ $batch->product->name ?? 'Unknown product' }}
-                </p>
-            </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
+<div class="space-y-6">
+    <x-admin.page-header
+        title="Batch {{ $batch->batch_code }}"
+        :subtitle="$batch->product->name ?? 'Unknown product'"
+        icon="batch"
+    >
+        <x-slot:actions>
             <span class="inline-flex items-center rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
-                QC status:
+                QC
                 <span class="ml-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold
                     @if($batch->qc_status === 'approved')
                         bg-success-100 text-success-700 dark:bg-success-900/40 dark:text-success-300
@@ -37,98 +21,63 @@
                     {{ ucfirst($batch->qc_status) }}
                 </span>
             </span>
-        </div>
-    </div>
+        </x-slot:actions>
+    </x-admin.page-header>
 
-    {{-- Key facts --}}
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="rounded-2xl border border-gray-200 bg-white/70 p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900/70">
-            <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Production date</div>
-            <div class="mt-1 text-sm font-semibold text-gray-900 dark:text-white">
-                {{ optional($batch->production_date)->format('d M Y') ?? '—' }}
-            </div>
-            <div class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                Expiry: {{ optional($batch->expiry_date)->format('d M Y') ?? 'Not set' }}
-            </div>
-        </div>
-
-        <div class="rounded-2xl border border-gray-200 bg-white/70 p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900/70">
-            <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Produced (units)</div>
-            <div class="mt-1 text-2xl font-semibold text-gray-900 dark:text-white">
-                {{ number_format($producedQty) }}
-            </div>
-            <div class="mt-2 text-xs text-gray-500 dark:text-gray-400">From confirmed production runs</div>
-        </div>
-
-        <div class="rounded-2xl border border-gray-200 bg-white/70 p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900/70">
-            <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">On hand</div>
-            <div class="mt-1 text-2xl font-semibold text-success-600 dark:text-success-400">
-                {{ number_format($onHandQty, 2) }}
-            </div>
-            <div class="mt-2 text-xs text-gray-500 dark:text-gray-400">Available across all warehouses</div>
-        </div>
-
-        <div class="rounded-2xl border border-gray-200 bg-white/70 p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900/70">
-            <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Reserved</div>
-            <div class="mt-1 text-2xl font-semibold text-warning-600 dark:text-warning-400">
-                {{ number_format($reservedQty, 2) }}
-            </div>
-            <div class="mt-2 text-xs text-gray-500 dark:text-gray-400">Linked to open orders</div>
-        </div>
-    </div>
-
-    {{-- Losses / returns --}}
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div class="rounded-2xl border border-error-200 bg-error-50/70 p-4 shadow-xs dark:border-error-900/60 dark:bg-error-950/40">
-            <div class="text-xs font-medium uppercase tracking-wide text-error-700 dark:text-error-300">Written off</div>
-            <div class="mt-1 text-2xl font-semibold text-error-700 dark:text-error-300">
-                {{ number_format($writtenOffQty, 2) }}
-            </div>
-            <div class="mt-2 text-xs text-error-700/80 dark:text-error-200/90">Expired / wasted / production loss</div>
-        </div>
-
-        <div class="rounded-2xl border border-brand-200 bg-brand-50/70 p-4 shadow-xs dark:border-brand-900/60 dark:bg-brand-950/40">
-            <div class="text-xs font-medium uppercase tracking-wide text-brand-700 dark:text-brand-300">Customer returns</div>
-            <div class="mt-1 text-2xl font-semibold text-brand-700 dark:text-brand-300">
-                {{ number_format($customerReturnQty, 2) }}
-            </div>
-            <div class="mt-2 text-xs text-brand-700/80 dark:text-brand-200/90">Returned from field</div>
-        </div>
-    </div>
+    <x-dashboard.snapshot-kpis
+        :show-header="false"
+        :cards="[
+            ['label' => 'Produced', 'numeric' => number_format($producedQty), 'caption' => 'From confirmed production runs', 'tone' => 'brand', 'icon' => 'production'],
+            ['label' => 'On hand', 'numeric' => number_format($onHandQty, 2), 'caption' => 'Available across all warehouses', 'tone' => 'success', 'valueTone' => 'neutral', 'icon' => 'check'],
+            ['label' => 'Reserved', 'numeric' => number_format($reservedQty, 2), 'caption' => 'Linked to open orders', 'tone' => 'orange', 'valueTone' => $reservedQty > 0 ? 'warning' : 'neutral', 'icon' => 'orders'],
+            ['label' => 'Written off', 'numeric' => number_format($writtenOffQty, 2), 'caption' => 'Expired, wasted, or production loss', 'tone' => 'error', 'valueTone' => $writtenOffQty > 0 ? 'danger' : 'neutral', 'icon' => 'alert'],
+            ['label' => 'Customer returns', 'numeric' => number_format($customerReturnQty, 2), 'caption' => 'Returned from the field', 'tone' => 'purple', 'valueTone' => $customerReturnQty > 0 ? 'warning' : 'neutral', 'icon' => 'returns'],
+            ['label' => 'Production date', 'numeric' => optional($batch->production_date)->format('d M Y') ?? '—', 'caption' => 'Expires ' . (optional($batch->expiry_date)->format('d M Y') ?? 'not set'), 'tone' => 'blue', 'icon' => 'calendar'],
+        ]"
+    />
 
     {{-- Production runs --}}
     @if($batch->productionRuns->isNotEmpty())
-        <div class="space-y-3">
-            <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Production runs</h2>
-            <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800 text-sm">
-                    <thead class="bg-gray-50 dark:bg-gray-800/60">
+        <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-gray-900">
+            <div class="border-b border-gray-100 px-6 py-4 dark:border-gray-800">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-medium text-gray-900 dark:text-white">Production runs</h2>
+                    <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                        {{ $batch->productionRuns->count() }}
+                    </span>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50 dark:bg-gray-800/50">
                         <tr>
-                            <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Order</th>
-                            <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Warehouse</th>
-                            <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Quantity</th>
-                            <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Status</th>
-                            <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Stock confirmed</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Order</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Warehouse</th>
+                            <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Quantity</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Status</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Stock confirmed</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                    <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
                         @foreach($batch->productionRuns as $run)
-                            <tr>
-                                <td class="px-4 py-2 text-gray-900 dark:text-gray-100">
-                                    {{ $run->order_number ?? '—' }}
+                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td class="px-4 py-3">
+                                    <a href="{{ route('admin.production.show', $run) }}" class="font-mono text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
+                                        {{ $run->order_number ?? '—' }}
+                                    </a>
                                 </td>
-                                <td class="px-4 py-2 text-gray-700 dark:text-gray-300">
+                                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
                                     {{ $run->warehouse->name ?? '—' }}
                                 </td>
-                                <td class="px-4 py-2 text-gray-900 dark:text-gray-100">
+                                <td class="px-4 py-3 text-right text-sm font-semibold text-gray-900 dark:text-white">
                                     {{ number_format($run->quantity) }}
                                 </td>
-                                <td class="px-4 py-2">
+                                <td class="px-4 py-3">
                                     <span class="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
                                         {{ ucfirst($run->status ?? 'planned') }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-2 text-gray-500 dark:text-gray-400">
+                                <td class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
                                     {{ optional($run->stock_confirmed_at)->format('d M Y H:i') ?? '—' }}
                                 </td>
                             </tr>
@@ -144,56 +93,69 @@
         $entriesByWarehouse = $batch->stockEntries->groupBy('warehouse_id');
     @endphp
     @if($entriesByWarehouse->isNotEmpty())
-        <div class="space-y-3">
-            <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Current stock by warehouse</h2>
-            <div class="grid gap-4 md:grid-cols-2">
-                @foreach($entriesByWarehouse as $warehouseId => $entries)
-                    @php
-                        $warehouse = $entries->first()->warehouse ?? null;
-                        $available = $entries->where('status', 'available')->sum('quantity');
-                        $reserved  = $entries->where('status', 'reserved')->sum('quantity');
-                    @endphp
-                    <div class="rounded-2xl border border-gray-200 bg-white/80 p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900/80">
-                        <div class="flex items-center justify-between gap-2">
-                            <div>
-                                <div class="text-sm font-semibold text-gray-900 dark:text-white">
+        <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-gray-900">
+            <div class="border-b border-gray-100 px-6 py-4 dark:border-gray-800">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-medium text-gray-900 dark:text-white">Current stock by warehouse</h2>
+                    <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                        {{ $entriesByWarehouse->count() }}
+                    </span>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50 dark:bg-gray-800/50">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Warehouse</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Location</th>
+                            <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Available</th>
+                            <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Reserved</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
+                        @foreach($entriesByWarehouse as $warehouseId => $entries)
+                            @php
+                                $warehouse = $entries->first()->warehouse ?? null;
+                                $available = $entries->where('status', 'available')->sum('quantity');
+                                $reserved  = $entries->where('status', 'reserved')->sum('quantity');
+                            @endphp
+                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td class="px-4 py-3 text-sm font-medium text-gray-900 dark:text-white">
                                     {{ $warehouse->name ?? 'Warehouse #'.$warehouseId }}
-                                </div>
-                                <div class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                                    {{ $warehouse->location ?? 'No address set' }}
-                                </div>
-                            </div>
-                        </div>
-                        <dl class="mt-3 grid grid-cols-2 gap-3 text-xs">
-                            <div>
-                                <dt class="text-gray-500 dark:text-gray-400">Available</dt>
-                                <dd class="mt-1 font-semibold text-success-600 dark:text-success-400">
+                                </td>
+                                <td class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
+                                    {{ $warehouse->location ?? '—' }}
+                                </td>
+                                <td class="px-4 py-3 text-right text-sm font-semibold text-success-600 dark:text-success-400">
                                     {{ number_format($available, 2) }}
-                                </dd>
-                            </div>
-                            <div>
-                                <dt class="text-gray-500 dark:text-gray-400">Reserved</dt>
-                                <dd class="mt-1 font-semibold text-warning-600 dark:text-warning-400">
+                                </td>
+                                <td class="px-4 py-3 text-right text-sm font-semibold text-warning-600 dark:text-warning-400">
                                     {{ number_format($reserved, 2) }}
-                                </dd>
-                            </div>
-                        </dl>
-                    </div>
-                @endforeach
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
         </div>
     @endif
 
-    {{-- Movement timeline --}}
-    <div class="space-y-3">
-        <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Movement timeline</h2>
+    <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-gray-900">
+        <div class="border-b border-gray-100 px-6 py-4 dark:border-gray-800">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-medium text-gray-900 dark:text-white">Movement timeline</h2>
+                <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                    {{ $movements->count() }}
+                </span>
+            </div>
+        </div>
 
         @if($movements->isEmpty())
-            <div class="rounded-2xl border border-gray-200 bg-white/70 p-4 text-sm text-gray-500 shadow-xs dark:border-gray-800 dark:bg-gray-900/70 dark:text-gray-400">
+            <div class="px-6 py-8 text-sm text-gray-500 dark:text-gray-400">
                 No stock movements recorded yet for this batch.
             </div>
         @else
-            <div class="space-y-3">
+            <div class="divide-y divide-gray-200 dark:divide-gray-800">
                 @foreach($movements as $movement)
                     @php
                         $entry    = $movement->stockEntry;
@@ -201,7 +163,7 @@
                         $sign     = $movement->quantity >= 0 ? '+' : '−';
                         $quantity = number_format(abs($movement->quantity), 2);
                     @endphp
-                    <div class="flex items-start gap-3 rounded-2xl border border-gray-200 bg-white/80 p-3 text-sm shadow-xs dark:border-gray-800 dark:bg-gray-900/80">
+                    <div class="flex items-start gap-3 px-6 py-4 text-sm">
                         <div class="mt-1 h-2 w-2 flex-shrink-0 rounded-full
                             @if($movement->quantity < 0)
                                 bg-error-500

@@ -5,7 +5,8 @@ Major release: money UX, income-statement redesign, payment instruments, WAC+BOM
 | Release | Branch | Notes |
 |---|---|---|
 | 4.2.0 | `v4.2` | Opening balances, auto SKU, BOM WAC, MRP on master |
-| **5.0.0** | **`v5`** | IS redesign, payment instruments, advances liability, drop unused manufacturing reports/COA |
+| 5.0.0 | `v5` | IS redesign, payment instruments, advances liability, drop unused manufacturing reports/COA |
+| **5.1.0** | **`v5`** | HR, CRM, clients, sales/agent/logistics/manufacturing masters, production documents, material check on run save |
 
 ---
 
@@ -61,8 +62,29 @@ npm run build
 Set version in `.env`:
 
 ```bash
-APP_VERSION=5.0.0
+APP_VERSION=5.1.0
 ```
+
+### Migrations included in 5.1.0
+
+These run with `php artisan migrate --force` after the 5.0.0 migrations. Live: migrate only.
+
+- `2026_12_07_200000_add_hr_master_and_supplier_items`
+- `2026_12_07_210000_add_contract_extra_splits`
+- `2026_12_07_220000_add_employee_code_blood_and_schedules`
+- `2026_12_07_230000_add_leave_types_to_hr_master`
+- `2026_12_07_240000_add_crm_channel_district_and_complaints`
+- `2026_12_07_250000_add_clients_and_order_buyer`
+- `2026_12_07_260000_add_client_company_details`
+- `2026_12_08_010000_add_sales_master_and_order_totals`
+- `2026_12_08_020000_add_agent_master`
+- `2026_12_11_140000_add_logistics_master`
+- `2026_12_11_150000_add_contract_templates`
+- `2026_12_11_160000_add_manufacturing_master`
+- `2026_12_11_170000_add_batch_code_pattern`
+- `2026_12_11_180000_add_qc_decisions_to_manufacturing_master`
+
+Do not run `PermissionsSeeder` on a normal 5.1 update. It rewrites role mappings.
 
 ### Migrations included in 5.0.0
 
@@ -102,17 +124,27 @@ php artisan storage:link
 
 ---
 
-## 4. Dummy / role users on the real server (same as local)
+## 4. Role logins on **erp.amarsaf.com** only
 
-Local and demo use the same role logins (`*@saferpv.local`). On the **real server**, create them the same way — via env passwords + seeder — **without** wiping transactional data.
+Demo already has working users — **do not reseed demo for this.**  
+Only live (`erp.amarsaf.com`) needs the same `*@saferpv.local` role accounts as local.
 
-### 4a. Put passwords in live `.env` (never commit)
+This seeds **users only** (`updateOrCreate` by email). It does **not** wipe invoices, stock, or journals.
+
+### 4a. On the live app folder
 
 ```bash
-# Required for Super Admin
-SEED_USER_PASSWORD=ChooseAStrongPassword
+cd /var/www/erp.amarsaf.com   # confirm path if different
+pwd
+grep -E '^(APP_URL|DB_DATABASE)=' .env
+# APP_URL must be https://erp.amarsaf.com — not demo
+```
 
-# Optional per-role passwords (skip a role by leaving empty)
+### 4b. Put passwords in **live** `.env` (never commit)
+
+```bash
+SEED_USER_PASSWORD=ChooseAStrongPassword   # super@saferpv.local
+
 SEED_PASSWORD_ADMIN=...
 SEED_PASSWORD_ACCOUNTS=...
 SEED_PASSWORD_PURCHASE=...
@@ -124,19 +156,17 @@ SEED_PASSWORD_LOGISTICS=...
 SEED_PASSWORD_QC=...
 ```
 
-Then:
+Leave a `SEED_PASSWORD_*` empty to skip that role. Then:
 
 ```bash
-php artisan config:clear
+sudo -u www-data php artisan config:clear
 ```
 
-### 4b. Seed users only (safe — updateOrCreate by email)
+### 4c. Seed users only
 
 ```bash
 sudo -u www-data php artisan db:seed --class=Database\\Seeders\\Users\\ProductionUsersSeeder --force
 ```
-
-What this creates/updates:
 
 | Email | Role |
 |---|---|
@@ -151,25 +181,15 @@ What this creates/updates:
 | `logistics@saferpv.local` | Logistics coordinator |
 | `qc@saferpv.local` | QC officer |
 
-Empty password env → that account is skipped (warning only).
-
-### 4c. Permissions (if roles look empty)
+### 4d. If login works but menus/permissions look empty
 
 ```bash
-sudo -u www-data php artisan db:seed --class=Database\\Seeders\\Users\\PermissionsSeeder --force
 sudo -u www-data php artisan db:seed --class=Database\\Seeders\\RolesSeeder --force
+sudo -u www-data php artisan db:seed --class=Database\\Seeders\\Users\\PermissionsSeeder --force
+sudo -u www-data php artisan config:clear
 ```
 
-### 4d. After seeding users
-
-```bash
-# Optional: clear ALLOW flags if you used a wipe flow
-# ALLOW_PRODUCTION_WIPE=false
-
-php artisan config:clear
-```
-
-Log in with `super@saferpv.local` + `SEED_USER_PASSWORD`, then change passwords in **Users** if you want staff-specific secrets.
+Log in at https://erp.amarsaf.com with `super@saferpv.local` + `SEED_USER_PASSWORD`.
 
 ---
 

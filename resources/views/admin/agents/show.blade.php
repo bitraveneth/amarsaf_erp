@@ -37,9 +37,10 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
                     </svg>
                     <span>
-                        @if($agent->area) {{ $agent->area }} @endif
-                        @if($agent->zone) · Zone {{ $agent->zone }} @endif
-                        @if($agent->location_code) · {{ $agent->location_code }} @endif
+                        {{ $agent->categoryLabel() }}
+                        @if($agent->special_code) · {{ $agent->special_code }} @endif
+                        @if($agent->area) · {{ $agent->area }} @endif
+                        @if($agent->zone) · {{ $agent->zone }} @endif
                     </span>
                 </div>
             </div>
@@ -152,32 +153,20 @@
                 <div class="p-6">
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
+                            <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Category</p>
+                            <p class="mt-1 text-sm text-gray-900 dark:text-white">{{ $agent->categoryLabel() }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Agent number</p>
+                            <p class="mt-1 text-sm font-medium text-gray-900 dark:text-white">{{ $agent->special_code ?: '—' }}</p>
+                        </div>
+                        <div>
                             <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Area</p>
                             <p class="mt-1 text-sm text-gray-900 dark:text-white">{{ $agent->area ?? '—' }}</p>
                         </div>
                         <div>
                             <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Zone</p>
                             <p class="mt-1 text-sm text-gray-900 dark:text-white">{{ $agent->zone ?? '—' }}</p>
-                        </div>
-                        <div>
-                            <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Location Code</p>
-                            @if($agent->location_code)
-                                <span class="mt-1 inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-400">
-                                    {{ $agent->location_code }}
-                                </span>
-                            @else
-                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">—</p>
-                            @endif
-                        </div>
-                        <div>
-                            <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Special Code</p>
-                            @if($agent->special_code)
-                                <span class="mt-1 inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-400">
-                                    {{ $agent->special_code }}
-                                </span>
-                            @else
-                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">—</p>
-                            @endif
                         </div>
                     </div>
                 </div>
@@ -247,13 +236,38 @@
                             @endif
                         </div>
                         
-                        <!-- Bank Details - Full Width -->
+                        @php $bank = $agent->bankForm(); @endphp
                         <div class="sm:col-span-2">
-                            <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Bank Details</p>
+                            <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Bank account</p>
                             @if($agent->bank_details)
-                                <div class="mt-2 rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-800/50 dark:text-gray-300">
-                                    {{ $agent->bank_details }}
-                                </div>
+                                <dl class="mt-2 grid gap-3 rounded-lg bg-gray-50 p-3 text-sm dark:bg-gray-800/50 sm:grid-cols-2">
+                                    <div>
+                                        <dt class="text-xs text-gray-500">Account name</dt>
+                                        <dd class="text-gray-900 dark:text-white">{{ $bank['account_name'] ?: '—' }}</dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-xs text-gray-500">Account number</dt>
+                                        <dd class="text-gray-900 dark:text-white">{{ $bank['account_number'] ?: '—' }}</dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-xs text-gray-500">Bank</dt>
+                                        <dd class="text-gray-900 dark:text-white">{{ $bank['bank_name'] ?: '—' }}</dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-xs text-gray-500">Branch</dt>
+                                        <dd class="text-gray-900 dark:text-white">{{ $bank['branch'] ?: '—' }}</dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-xs text-gray-500">Routing number</dt>
+                                        <dd class="text-gray-900 dark:text-white">{{ $bank['routing'] ?: '—' }}</dd>
+                                    </div>
+                                    @if(filled($bank['notes']))
+                                        <div class="sm:col-span-2">
+                                            <dt class="text-xs text-gray-500">Note</dt>
+                                            <dd class="whitespace-pre-line text-gray-900 dark:text-white">{{ $bank['notes'] }}</dd>
+                                        </div>
+                                    @endif
+                                </dl>
                             @else
                                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">—</p>
                             @endif

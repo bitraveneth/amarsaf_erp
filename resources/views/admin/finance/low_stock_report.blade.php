@@ -20,23 +20,13 @@
     </x-slot:actions>
 
     <x-slot:kpis>
-        <x-dashboard.kpi
-            label="SKUs below reorder"
-            tone="warning"
-            :value="(string) $count"
-            hint="Needs replenishment"
-        />
-        <x-dashboard.kpi
-            label="Out of stock"
-            :tone="$critical > 0 ? 'danger' : 'success'"
-            :value="(string) $critical"
-            hint="Available qty is zero"
-        />
-        <x-dashboard.kpi
-            label="Total shortage"
-            tone="warning"
-            :value="number_format($totalGap, 0)"
-            hint="Units below reorder across SKUs"
+        <x-dashboard.snapshot-kpis
+            :show-header="false"
+            :cards="[
+                ['label' => 'Below reorder', 'numeric' => number_format($count), 'caption' => 'SKUs that need replenishment', 'tone' => 'orange', 'valueTone' => $count > 0 ? 'warning' : 'neutral', 'icon' => 'alert'],
+                ['label' => 'Out of stock', 'numeric' => number_format($critical), 'caption' => 'Available quantity is zero', 'tone' => 'error', 'valueTone' => $critical > 0 ? 'danger' : 'neutral', 'icon' => 'alert'],
+                ['label' => 'Shortage', 'numeric' => number_format($totalGap, 0), 'caption' => 'Units below reorder', 'tone' => 'amber', 'icon' => 'production'],
+            ]"
         />
     </x-slot:kpis>
 

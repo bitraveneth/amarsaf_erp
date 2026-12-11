@@ -71,9 +71,9 @@
                                             <p class="text-sm font-semibold text-gray-900 dark:text-white">
                                                 {{ $employee->name }}
                                             </p>
-                                            @if($employee->employee_id)
-                                                <p class="text-xs text-gray-500 dark:text-gray-400">
-                                                    ID: {{ $employee->employee_id }}
+                                            @if($employee->employee_code)
+                                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+                                                    {{ $employee->employee_code }}
                                                 </p>
                                             @endif
                                         </div>

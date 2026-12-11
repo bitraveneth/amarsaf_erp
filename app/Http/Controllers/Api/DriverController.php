@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Delivery;
+use App\Models\LogisticsMasterOption;
 use App\Models\OrderItem;
 use App\Models\Vehicle;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\Request;
 
 class DriverController extends Controller
@@ -122,7 +124,12 @@ class DriverController extends Controller
         $this->ensureDeliveryAccess($user, $employee, $delivery);
 
         $data = $request->validate([
-            'status' => 'required|in:scheduled,in_transit,delivered,exception',
+            'status' => ['required', Rule::in(LogisticsMasterOption::codesFor([
+                LogisticsMasterOption::WAITING,
+                LogisticsMasterOption::ON_ROAD,
+                LogisticsMasterOption::DELIVERED,
+                LogisticsMasterOption::PROBLEM,
+            ]))],
             'exception_notes' => 'nullable|string',
         ]);
 
@@ -132,7 +139,7 @@ class DriverController extends Controller
         }
         $delivery->save();
 
-        if ($delivery->status === 'delivered') {
+        if (LogisticsMasterOption::matches($delivery->status, [LogisticsMasterOption::DELIVERED])) {
             $this->syncDeliveryItemsFromOrder($delivery);
             $delivery->pod()->updateOrCreate([], [
                 'signed_by' => $employee->name ?? $user->name,

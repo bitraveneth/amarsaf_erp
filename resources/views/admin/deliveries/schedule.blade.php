@@ -126,6 +126,7 @@
                                 @endforeach
                             </select>
                         </div>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Any truck can run any route.</p>
                         @error('vehicle_id')
                             <p class="mt-1 text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
                         @enderror

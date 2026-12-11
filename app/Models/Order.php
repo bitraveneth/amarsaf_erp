@@ -11,6 +11,7 @@ class Order extends Model
 
     protected $fillable = [
         'agent_id',
+        'client_id',
         'order_type',
         'agent_reference',
         'delivery_date',
@@ -19,6 +20,9 @@ class Order extends Model
         'delivery_address',
         'status',
         'total',
+        'discount_amount',
+        'shipping_amount',
+        'vat_amount',
         'commission_total',
         'notes',
         'is_credit_used',
@@ -28,6 +32,9 @@ class Order extends Model
     protected $casts = [
         'delivery_date' => 'date',
         'total' => 'decimal:2',
+        'discount_amount' => 'decimal:2',
+        'shipping_amount' => 'decimal:2',
+        'vat_amount' => 'decimal:2',
         'commission_total' => 'decimal:2',
         'is_credit_used' => 'boolean',
     ];
@@ -35,6 +42,28 @@ class Order extends Model
     public function agent()
     {
         return $this->belongsTo(Agent::class);
+    }
+
+    public function client()
+    {
+        return $this->belongsTo(Client::class);
+    }
+
+    public function isReturnOrder(): bool
+    {
+        return in_array($this->order_type, SalesMasterOption::returnCodes(), true);
+    }
+
+    public function buyerName(): string
+    {
+        return $this->client?->name ?? $this->agent?->name ?? '—';
+    }
+
+    public function buyerPlace(): ?string
+    {
+        $place = $this->client?->district ?? $this->agent?->zone;
+
+        return filled($place) ? $place : null;
     }
 
     public function items()

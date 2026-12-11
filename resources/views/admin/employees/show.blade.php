@@ -66,7 +66,13 @@
                         @endif
                     </div>
                     
-                    <div class="mt-3 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                    <div class="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                        @if($employee->employee_code)
+                            <span class="rounded-full bg-brand-50 px-2.5 py-1 font-mono text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">{{ $employee->employee_code }}</span>
+                        @endif
+                        @if($employee->blood_group)
+                            <span class="rounded-full bg-error-50 px-2.5 py-1 font-semibold text-error-700 dark:bg-error-500/10 dark:text-error-300">{{ $employee->blood_group }}</span>
+                        @endif
                         <span>Joined {{ $employee->created_at?->format('d M Y') }}</span>
                         <span class="inline-flex h-1 w-1 rounded-full bg-gray-300 dark:bg-gray-700"></span>
                         <span>Updated {{ $employee->updated_at?->diffForHumans() }}</span>
@@ -181,20 +187,22 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6h.008v.008H6V6z" />
                             </svg>
                         </div>
-                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Tags</h3>
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Badges</h3>
                     </div>
                 </div>
                 <div class="p-6">
-                    @if(!empty($employee->tags) && is_array($employee->tags) && count($employee->tags) > 0)
+                    @if($employee->badges->isNotEmpty())
                         <div class="flex flex-wrap gap-2">
-                            @foreach($employee->tags as $tag)
-                                <span class="inline-flex items-center rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                                    {{ $tag }}
+                            @foreach($employee->badges as $badge)
+                                @php $badgeColor = $badge->color ?: '#5f4bff'; @endphp
+                                <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium" style="background: {{ $badgeColor }}15; color: {{ $badgeColor }}; border: 1px solid {{ $badgeColor }}30;">
+                                    <span class="h-2 w-2 rounded-full" style="background: {{ $badgeColor }};"></span>
+                                    {{ $badge->name }}
                                 </span>
                             @endforeach
                         </div>
                     @else
-                        <p class="text-sm text-gray-500 dark:text-gray-400">No tags assigned.</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">No badges chosen.</p>
                     @endif
                 </div>
             </div>
@@ -364,6 +372,10 @@
                                 </div>
                             </div>
                             <div class="mt-2">
+                                <a href="{{ route('admin.contracts.paper', $currentContract) }}"
+                                   class="mb-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-brand-600">
+                                    Open contract paper
+                                </a>
                                 <a href="{{ route('admin.employees.contracts.index', $employee) }}" 
                                    class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-all">
                                     View All Contracts

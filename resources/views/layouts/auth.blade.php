@@ -51,14 +51,8 @@
         @vite(['resources/css/app.css', 'resources/js/auth-login.js'])
     @endif
 
-    @if(!empty($brandThemeVariables))
-        <style>
-            :root {
-                @foreach($brandThemeVariables as $variable => $value)
-                    {{ $variable }}: {{ $value }};
-                @endforeach
-            }
-        </style>
+    @if(!empty($brandThemeCss))
+        <style>{!! $brandThemeCss !!}</style>
     @endif
 
     @stack('styles')

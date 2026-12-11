@@ -11,12 +11,15 @@
         icon="ledger"
     />
 
-    <div class="erp-dash-kpi-grid">
-        <x-dashboard.kpi label="Invoices" :value="number_format($summary['count'])" :hint="number_format($summary['open']) . ' still open'" />
-        <x-dashboard.kpi label="Invoiced" :value="$currency . ' ' . number_format($summary['gross'], 0)" hint="Net plus VAT" />
-        <x-dashboard.kpi label="Collected" tone="success" :value="$currency . ' ' . number_format($summary['collected'], 0)" hint="Receipts and advances applied" />
-        <x-dashboard.kpi label="Outstanding" tone="warning" :value="$currency . ' ' . number_format($summary['outstanding'], 0)" hint="Still to collect" />
-    </div>
+    <x-dashboard.snapshot-kpis
+        :show-header="false"
+        :cards="[
+            ['label' => 'Invoices', 'numeric' => number_format($summary['count']), 'caption' => number_format($summary['open']) . ' still open', 'tone' => 'brand', 'icon' => 'orders'],
+            ['label' => 'Invoiced', 'numeric' => number_format($summary['gross'], 0), 'currency' => true, 'caption' => 'Net plus VAT', 'tone' => 'purple', 'valueTone' => 'brand', 'icon' => 'revenue'],
+            ['label' => 'Collected', 'numeric' => number_format($summary['collected'], 0), 'currency' => true, 'caption' => 'Receipts and advances applied', 'tone' => 'success', 'icon' => 'receivables'],
+            ['label' => 'Outstanding', 'numeric' => number_format($summary['outstanding'], 0), 'currency' => true, 'caption' => 'Still to collect', 'tone' => 'orange', 'valueTone' => $summary['outstanding'] > 0 ? 'warning' : 'neutral', 'icon' => 'alert'],
+        ]"
+    />
 
     <div class="erp-table-card">
         <div class="erp-table-card-header">

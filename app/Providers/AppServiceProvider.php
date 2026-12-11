@@ -76,6 +76,7 @@ class AppServiceProvider extends ServiceProvider
         View::share('appLogoUrl', $logoUrl);
         View::share('appLogoIsCustom', SystemSettings::hasCustomLogo());
         View::share('brandThemeVariables', $brandThemeVariables);
+        View::share('brandThemeCss', SystemSettings::brandThemeCss());
         View::share('defaultThemeMode', $defaultThemeMode);
         View::share('appBrandName', $brandName);
         View::share('appBrandDisplay', SystemSettings::brandDisplay($brandName));

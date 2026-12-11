@@ -24,6 +24,9 @@ class DocumentController extends Controller
             'payload' => $payload,
             'company' => $company,
             'backUrl' => DocumentRegistry::backUrl($type, $model),
+            'markPaidUrl' => $type === 'invoice' && $model->outstanding > 0.01
+                ? route('admin.finance.show', $model).'?pay=1'
+                : null,
             'autoPrint' => $request->boolean('print'),
         ]);
     }

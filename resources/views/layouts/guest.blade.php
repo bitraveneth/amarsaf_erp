@@ -37,7 +37,7 @@
                 const html = document.documentElement;
                 const body = document.body;
                 const lightBg = '#FAF7F2';
-                const darkBg = '#0E0F14';
+                const darkBg = @json(\App\Helpers\SystemSettings::appearanceColor('canvas_color_dark'));
 
                 if (theme === 'dark') {
                     html.classList.add('dark');
@@ -70,14 +70,8 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
-    @if(!empty($brandThemeVariables))
-        <style>
-            :root {
-                @foreach($brandThemeVariables as $variable => $value)
-                    {{ $variable }}: {{ $value }};
-                @endforeach
-            }
-        </style>
+    @if(!empty($brandThemeCss))
+        <style>{!! $brandThemeCss !!}</style>
     @endif
 
     @stack('styles')

@@ -42,12 +42,15 @@
     </header>
 
     @if($bom->is_active)
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-theme-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6">
-            <x-admin.order-workflow type="manufacturing" :step="2" variant="hero" label="Manufacturing flow" />
-            <p class="mt-4 text-sm text-gray-600 dark:text-gray-400">
-                Step 1 complete — this recipe is <strong>active</strong>. Start a production run; a <strong>batch lot</strong> is created automatically, then enter quantity for this run.
-            </p>
-            <div class="mt-4 flex flex-wrap gap-2">
+        <div class="mfg-dash-flow rounded-2xl border border-gray-200 bg-white p-5 shadow-theme-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6">
+            <x-admin.order-workflow
+                type="manufacturing"
+                :step="2"
+                :in-progress="false"
+                variant="procurement"
+                label="Manufacturing process"
+            />
+            <div class="mt-4 flex flex-wrap gap-2 text-sm">
                 <a href="{{ route('admin.production.create', ['product_id' => $bom->product_id]) }}" class="erp-order-btn erp-order-btn--primary">
                     Start production run
                 </a>
@@ -57,46 +60,23 @@
             </div>
         </div>
     @else
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-theme-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6">
+        <div class="mfg-dash-flow rounded-2xl border border-gray-200 bg-white p-5 shadow-theme-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6">
             <x-admin.order-workflow
                 type="bom"
                 :step="$bom->recipeWorkflowStep()"
-                :in-progress="$bom->recipeWorkflowInProgress()"
-                variant="hero"
+                :in-progress="false"
+                variant="procurement"
+                label="Manufacturing process"
             />
-            <p class="mt-4 text-sm text-gray-600 dark:text-gray-400">
-                Complete the recipe and <strong>activate</strong> it before production can auto-load materials from this BOM.
-            </p>
-            <a href="{{ route('admin.boms.edit', $bom) }}" class="erp-order-btn erp-order-btn--brand mt-4 inline-flex">
-                Continue setup
-            </a>
+            <div class="mt-4 flex flex-wrap gap-2 text-sm">
+                <a href="{{ route('admin.boms.edit', $bom) }}" class="erp-order-btn erp-order-btn--primary">
+                    Continue setup
+                </a>
+            </div>
         </div>
     @endif
 
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-            <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Components</p>
-            <p class="mt-1 text-2xl font-semibold text-gray-900 dark:text-white">{{ $bom->items->count() }}</p>
-        </div>
-        <div class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-            <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Material cost / unit</p>
-            <p class="mt-1 text-2xl font-semibold text-brand-600 dark:text-brand-400">
-                @if(! is_null($bomUnitCost))
-                    BDT {{ number_format($bomUnitCost, 2) }}
-                @else
-                    —
-                @endif
-            </p>
-        </div>
-        <div class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-            <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Created</p>
-            <p class="mt-1 text-sm font-semibold text-gray-900 dark:text-white">{{ $bom->created_at?->format('d M Y') ?? '—' }}</p>
-        </div>
-        <div class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-            <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Last updated</p>
-            <p class="mt-1 text-sm font-semibold text-gray-900 dark:text-white">{{ $bom->updated_at?->diffForHumans() ?? '—' }}</p>
-        </div>
-    </div>
+    <x-dashboard.snapshot-kpis :show-header="false" :cards="$recipeCards" />
 
     @if($bom->notes)
         <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
@@ -105,7 +85,7 @@
         </div>
     @endif
 
-    <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
+    <div class="overflow-visible rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-gray-900">
         <div class="border-b border-gray-100 px-6 py-4 dark:border-gray-800">
             <h3 class="inline-flex items-center gap-2 text-lg font-medium text-gray-900 dark:text-white">
                 Components

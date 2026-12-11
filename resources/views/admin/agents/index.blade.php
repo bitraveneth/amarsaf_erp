@@ -45,6 +45,16 @@
         </x-slot:actions>
     </x-admin.page-header>
 
+    <x-dashboard.snapshot-kpis
+        :show-header="false"
+        :cards="[
+            ['label' => 'Agents', 'numeric' => number_format($agentStats['total']), 'caption' => 'Distributors, dealers, and sub-dealers', 'tone' => 'brand', 'icon' => 'users'],
+            ['label' => 'Distributors', 'numeric' => number_format($agentStats['distributors']), 'caption' => 'Can have agents under them', 'tone' => 'purple', 'icon' => 'users'],
+            ['label' => 'Dealers', 'numeric' => number_format($agentStats['dealers']), 'caption' => 'Selling partners', 'tone' => 'success', 'icon' => 'orders'],
+            ['label' => 'Sub-dealers', 'numeric' => number_format($agentStats['sub_dealers']), 'caption' => 'No agents under them', 'tone' => 'blue', 'icon' => 'users'],
+        ]"
+    />
+
     @if($agents->isNotEmpty())
         <div class="erp-table-card">
             <div class="erp-table-wrap">
@@ -74,9 +84,9 @@
                                             <p class="erp-body-strong truncate" title="{{ $agent->name }}">
                                                 {{ $agent->name }}
                                             </p>
-                                            @if($agent->code)
-                                                <p class="erp-caption truncate" title="{{ $agent->code }}">
-                                                    {{ $agent->code }}
+                                            @if($agent->special_code)
+                                                <p class="erp-caption truncate" title="{{ $agent->special_code }}">
+                                                    {{ $agent->special_code }} · {{ $agent->categoryLabel() }}
                                                 </p>
                                             @endif
                                         </div>

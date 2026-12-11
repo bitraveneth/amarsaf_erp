@@ -2,12 +2,15 @@
 
 @section('content')
 @php
-    $isReturnOrder = ($order->order_type ?? null) === 'return';
+    $isReturnOrder = $order->isReturnOrder();
     $currencyCode = config('app.currency', 'BDT');
     $totalValue = (float) $order->total;
     $orderedQty = $order->items->sum(fn ($item) => (float) $item->quantity);
     $agent = $order->agent;
-    $agentInitial = strtoupper(substr(trim($agent->name ?? '—'), 0, 1)) ?: '—';
+    $buyerName = $order->buyerName();
+    $buyerPlace = $order->buyerPlace();
+    $buyerPhone = $order->client?->phone ?? $agent?->phone;
+    $agentInitial = strtoupper(substr(trim($buyerName), 0, 1)) ?: '—';
     $primaryDelivery = $order->deliveries->sortByDesc('created_at')->first();
     $canEdit = $order->status === 'draft' && ! $isReturnOrder;
 
@@ -53,7 +56,7 @@
 <div class="erp-order-page erp-order-page--index erp-po-show screen-order-view">
     <x-admin.order-toolbar
         :title="($isReturnOrder ? 'Return order' : 'Sales order') . ' #' . $order->id"
-        :subtitle="$agent->name . ' · ' . ucfirst($order->order_type ?? 'regular')"
+        :subtitle="$buyerName . ' · ' . \App\Models\SalesMasterOption::label(\App\Models\SalesMasterOption::ORDER_TYPE, $order->order_type)"
         :back-url="route('admin.orders.index')"
         back-label="All sales orders"
     >
@@ -102,6 +105,9 @@
                 @endif
                 @if($order->status === 'dispatched' && $primaryDelivery)
                     <a href="{{ route('admin.deliveries.show', $primaryDelivery) }}" class="erp-order-btn erp-order-btn--brand">Complete POD</a>
+                @endif
+                @if($order->invoice && $order->invoice->outstanding > 0.01)
+                    <a href="{{ route('admin.finance.show', $order->invoice) }}?pay=1" class="erp-order-btn erp-order-btn--success">Mark as paid</a>
                 @endif
                 @if($order->status === 'delivered' && ! $order->invoice)
                     <form action="{{ route('admin.orders.invoice', $order) }}" method="POST">
@@ -268,7 +274,7 @@
                 </span>
             </div>
             <p class="erp-po-index-stat__value">{{ $currencyCode }} {{ number_format($totalValue, 0) }}</p>
-            <p class="erp-po-index-stat__hint">{{ $order->items->count() }} line {{ Str::plural('item', $order->items->count()) }}</p>
+            <p class="erp-po-index-stat__hint">{{ $order->items->count() }} line {{ Str::plural('item', $order->items->count()) }} · VAT {{ number_format((float) $order->vat_amount, 2) }}@if((float) $order->discount_amount > 0) · Discount {{ number_format((float) $order->discount_amount, 2) }}@endif @if((float) $order->shipping_amount > 0) · Shipping {{ number_format((float) $order->shipping_amount, 2) }}@endif</p>
         </div>
 
         <div class="erp-po-index-stat">
@@ -279,7 +285,7 @@
                 </span>
             </div>
             <p class="erp-po-index-stat__value !text-xl">{{ optional($order->delivery_date)->format('d M Y') ?? 'TBD' }}</p>
-            <p class="erp-po-index-stat__hint">{{ ucfirst(str_replace('_', ' ', $order->payment_mode ?? '—')) }} · {{ $currencyCode }} {{ number_format($order->commission_total ?? 0, 0) }} commission</p>
+            <p class="erp-po-index-stat__hint">{{ \App\Models\SalesMasterOption::label(\App\Models\SalesMasterOption::PAYMENT_METHOD, $order->payment_mode) }} · {{ $currencyCode }} {{ number_format($order->commission_total ?? 0, 0) }} commission</p>
         </div>
 
         @unless($isReturnOrder)
@@ -497,9 +503,9 @@
                 <div class="erp-po-index-supplier mt-3">
                     <span class="erp-po-index-supplier__avatar !h-10 !w-10">{{ $agentInitial }}</span>
                     <div class="min-w-0">
-                        <p class="erp-po-index-supplier__name !text-base">{{ $agent->name ?? '—' }}</p>
-                        @if($agent?->zone)
-                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ $agent->zone }}</p>
+                        <p class="erp-po-index-supplier__name !text-base">{{ $buyerName }}</p>
+                        @if($buyerPlace)
+                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ $order->client_id ? 'Client · ' : '' }}{{ $buyerPlace }}</p>
                         @endif
                     </div>
                 </div>
@@ -510,10 +516,10 @@
                             <dd>{{ $order->agent_reference }}</dd>
                         </div>
                     @endif
-                    @if($agent?->phone)
+                    @if($buyerPhone)
                         <div class="erp-po-show-meta__row">
                             <dt>Phone</dt>
-                            <dd>{{ $agent->phone }}</dd>
+                            <dd>{{ $buyerPhone }}</dd>
                         </div>
                     @endif
                     @if($order->invoice)
@@ -561,6 +567,17 @@
                     </div>
 
                     <ul class="erp-po-show-grn-list mt-3">
+                        @if($order->invoice)
+                            <li>
+                                <a href="{{ route('admin.documents.preview', ['type' => 'invoice', 'id' => $order->invoice->id]) }}" class="erp-po-show-grn-item">
+                                    <span>
+                                        <span class="erp-po-show-grn-item__number">{{ $order->invoice->number }}</span>
+                                        <span class="erp-po-show-grn-item__date">Invoice · {{ ucfirst($order->invoice->status) }}</span>
+                                    </span>
+                                    <svg class="h-4 w-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+                                </a>
+                            </li>
+                        @endif
                         <li>
                             <a href="{{ route('admin.orders.picking-list', $order) }}" class="erp-po-show-grn-item">
                                 <span>
@@ -638,7 +655,7 @@
         </div>
         <div class="text-right space-y-1">
             <h1 class="text-xl font-bold text-gray-900">{{ $isReturnOrder ? 'Return Order' : 'Order' }} #{{ $order->id }}</h1>
-            <p class="text-xs text-gray-600">Customer: {{ $order->agent->name }}</p>
+            <p class="text-xs text-gray-600">Customer: {{ $buyerName }}</p>
             <p class="text-xs text-gray-600">Issued: {{ $order->created_at?->format('d M Y') ?? now()->format('d M Y') }}</p>
             @if($order->delivery_date)
                 <p class="text-xs text-gray-600">{{ $isReturnOrder ? 'Return' : 'Delivery' }}: {{ $order->delivery_date->format('d M Y') }}</p>
@@ -651,9 +668,9 @@
         <div>
             <h3 class="font-semibold text-sm">Bill to</h3>
             <p class="mt-1">
-                {{ $order->agent->name }}<br>
-                @if($order->agent->zone)
-                    {{ $order->agent->zone }}<br>
+                {{ $buyerName }}<br>
+                @if($buyerPlace)
+                    {{ $buyerPlace }}<br>
                 @endif
                 @if($order->agent_reference)
                     Ref: {{ $order->agent_reference }}

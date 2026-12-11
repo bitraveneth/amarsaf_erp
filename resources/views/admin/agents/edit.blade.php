@@ -57,7 +57,16 @@
             </div>
         </div>
 
-        <form action="{{ route('admin.agents.update', $agent) }}" method="POST" class="p-6" enctype="multipart/form-data">
+        @php
+            $categoryFlags = collect($categories ?? [])->map(fn ($category) => [
+                'code' => $category->code,
+                'credit' => (bool) $category->allows_credit,
+                'commission' => (bool) $category->earns_commission,
+            ])->values();
+            $selectedChannel = old('channel', $agent->channel ?: 'distributor');
+        @endphp
+        <form action="{{ route('admin.agents.update', $agent) }}" method="POST" class="p-6" enctype="multipart/form-data"
+              x-data="{ channel: @js($selectedChannel), flags: @js($categoryFlags), allows(key) { const row = this.flags.find((item) => item.code === this.channel); return row ? !!row[key] : true; } }">
             @csrf
             @method('PATCH')
 
@@ -108,63 +117,7 @@
                         @enderror
                     </div>
 
-                    <!-- Area -->
-                    <div>
-                        <label for="area" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Area
-                        </label>
-                        <input type="text" id="area" name="area" value="{{ old('area', $agent->area) }}"
-                               class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-400"
-                               placeholder="e.g., Mirpur">
-                        @error('area')
-                            <p class="mt-1 text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <!-- Zone -->
-                    <div>
-                        <label for="zone" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Zone
-                        </label>
-                        <input type="text" id="zone" name="zone" value="{{ old('zone', $agent->zone) }}"
-                               class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-400"
-                               placeholder="e.g., Dhaka North">
-                        @error('zone')
-                            <p class="mt-1 text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <!-- Location Code -->
-                    <div>
-                        <label for="location_code" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Location Code
-                        </label>
-                        <input type="text" id="location_code" name="location_code" value="{{ old('location_code', $agent->location_code) }}"
-                               class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-400"
-                               placeholder="e.g., DHC-001">
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                            Special area/dealer code for this agent.
-                        </p>
-                        @error('location_code')
-                            <p class="mt-1 text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <!-- Special Code -->
-                    <div>
-                        <label for="special_code" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Special Code
-                        </label>
-                        <input type="text" id="special_code" name="special_code" value="{{ old('special_code', $agent->special_code) }}"
-                               class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-400"
-                               placeholder="e.g., SR-2024-001">
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                            Internal SR/dealer code if needed.
-                        </p>
-                        @error('special_code')
-                            <p class="mt-1 text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
-                        @enderror
-                    </div>
+                    @include('admin.agents.partials.territory')
                 </div>
             </div>
 
@@ -194,7 +147,7 @@
                     </div>
 
                     <!-- Credit Limit -->
-                    <div>
+                    <div x-show="allows('credit')" x-cloak>
                         <label for="credit_limit" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                             Credit Limit (BDT)
                         </label>
@@ -202,6 +155,7 @@
                             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500 dark:text-gray-400">BDT</span>
                             <input type="number" id="credit_limit" name="credit_limit" 
                                    step="0.01" value="{{ old('credit_limit', $agent->credit_limit) }}"
+                                   :disabled="!allows('credit')"
                                    class="w-full rounded-lg border border-gray-300 bg-white pl-12 pr-4 py-2.5 text-sm text-gray-900 placeholder-gray-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-400"
                                    placeholder="0.00">
                         </div>
@@ -211,13 +165,14 @@
                     </div>
 
                     <!-- Commission Rate -->
-                    <div>
+                    <div x-show="allows('commission')" x-cloak>
                         <label for="commission_rate" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                             Commission (%)
                         </label>
                         <div class="relative">
                             <input type="number" id="commission_rate" name="commission_rate" step="0.01" min="0" max="100"
                                    value="{{ old('commission_rate', $commissionRate ?? null) }}"
+                                   :disabled="!allows('commission')"
                                    placeholder="2"
                                    class="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-4 pr-8 text-sm text-gray-900 placeholder-gray-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-400">
                             <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-500 dark:text-gray-400">%</span>
@@ -244,23 +199,13 @@
                                 </option>
                             @endforeach
                         </select>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Only a category that can have agents under it appears here.</p>
                         @error('parent_id')
                             <p class="mt-1 text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <!-- Bank Details (Full Width) -->
-                    <div class="sm:col-span-2 lg:col-span-3">
-                        <label for="bank_details" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Bank Details
-                        </label>
-                        <textarea id="bank_details" name="bank_details" rows="3"
-                                  class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-400"
-                                  placeholder="Account holder name, bank name, branch, account number, routing number, etc.">{{ old('bank_details', $agent->bank_details) }}</textarea>
-                        @error('bank_details')
-                            <p class="mt-1 text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
-                        @enderror
-                    </div>
+                    @include('admin.agents.partials.bank', ['bank' => $agent->bankForm()])
 
                     <!-- KYC Documents -->
                     <x-admin.kyc-documents-field

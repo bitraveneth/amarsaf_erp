@@ -7,6 +7,33 @@ Version tags follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [5.1.0] - 2026-12-11
+
+Operational masters and manufacturing paperwork on top of 5.0.0. Same `v5` branch.
+
+### Added
+
+- HR master (departments, designations, leave types, payroll components), employee codes, and one-page hire with contract and allowance.
+- Contract templates and printable contract paper.
+- CRM hub, channels, districts, and customer complaints.
+- Clients as order buyers, with company details and MRP pricing.
+- Sales, agent, logistics, and manufacturing masters (lines, shifts, batch-code pattern, QC decision labels).
+- Automatic batch codes from the manufacturing-master pattern.
+- Production order document lines: material, SKU, quantity, WAC, line cost, unit cost, run cost, and total.
+- Material availability check when a production run is saved. The form shows how many finished units the warehouse can cover.
+
+### Changed
+
+- Dashboard, manufacturing, BOM, batch, and production screens use the shared KPI cards and the dark theme.
+- Production list filters (waiting for QC, confirm stock, in stock) and output-by-line cards with the period calendar.
+- Warehouse confirmation still refuses to post finished goods the components cannot cover. The shortage is shown on the order before that step.
+
+### Notes for deploy
+
+- Branch: **`v5`**. Set `APP_VERSION=5.1.0`. See [`docs/v5-demo-deploy.md`](docs/v5-demo-deploy.md).
+- Live: `migrate --force` only. Do not fresh-seed, and do not run `PermissionsSeeder` on a normal update.
+- After pull: `npm run build`, then the heal checklist.
+
 ## [5.0.0] - 2026-12-01
 
 Major money / accounting UX release. Income statement redesigned for WAC+BOM operations, payment instruments on money flows, agent advances as liability, and classic manufacturing-account leftovers removed.

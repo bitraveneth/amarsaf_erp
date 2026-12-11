@@ -3,7 +3,37 @@
     'currencyCode' => 'BDT',
 ])
 
-@if(count($items) > 0)
+@php
+    $iconFor = [
+        'Revenue' => ['icon' => 'revenue', 'tone' => 'purple'],
+        'Sales orders' => ['icon' => 'orders', 'tone' => 'brand'],
+        'Production qty' => ['icon' => 'production', 'tone' => 'amber'],
+    ];
+
+    $cards = [];
+    foreach ($items as $item) {
+        $label = $item['label'] ?? 'Metric';
+        $meta = $iconFor[$label] ?? ['icon' => 'alert', 'tone' => 'blue'];
+        $direction = $item['direction'] ?? 'flat';
+        $delta = $item['delta'] ?? 0;
+        $caption = match ($direction) {
+            'up' => '↑ +'.number_format(abs((float) $delta), 1).'% vs last month',
+            'down' => '↓ '.number_format((float) $delta, 1).'% vs last month',
+            default => 'Flat vs last month',
+        };
+
+        $cards[] = [
+            'label' => $label,
+            'numeric' => number_format((float) ($item['current'] ?? 0), 0),
+            'caption' => $caption,
+            'tone' => $meta['tone'],
+            'icon' => $meta['icon'],
+            'valueTone' => $direction === 'down' ? 'danger' : ($direction === 'up' ? 'brand' : 'neutral'),
+        ] + (! empty($item['is_currency']) ? ['currency' => true] : []);
+    }
+@endphp
+
+@if(count($cards) > 0)
     <section {{ $attributes->merge(['class' => 'dash-insights-section']) }}>
         <x-dashboard.section-header
             title="Month over month"
@@ -11,31 +41,6 @@
             class="mb-4"
         />
 
-        <div class="dash-month-compare">
-            @foreach($items as $item)
-                @php
-                    $direction = $item['direction'] ?? 'flat';
-                    $delta = $item['delta'] ?? 0;
-                    $current = $item['current'] ?? 0;
-                    $display = ! empty($item['is_currency'])
-                        ? $currencyCode . ' ' . number_format((float) $current, 0)
-                        : number_format((float) $current, 0);
-                @endphp
-                <article class="dash-month-compare__item">
-                    <p class="dash-month-compare__label">{{ $item['label'] ?? 'Metric' }}</p>
-                    <p class="dash-month-compare__value">{{ $display }}</p>
-                    <p class="dash-month-compare__delta dash-month-compare__delta--{{ $direction }}">
-                        @if($direction === 'up')
-                            ↑ +{{ number_format(abs($delta), 1) }}%
-                        @elseif($direction === 'down')
-                            ↓ {{ number_format($delta, 1) }}%
-                        @else
-                            — flat
-                        @endif
-                        <span class="dash-month-compare__hint">vs last month</span>
-                    </p>
-                </article>
-            @endforeach
-        </div>
+        <x-dashboard.snapshot-kpis :cards="$cards" :show-header="false" />
     </section>
 @endif

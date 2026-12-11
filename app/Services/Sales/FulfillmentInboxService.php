@@ -3,6 +3,7 @@
 namespace App\Services\Sales;
 
 use App\Models\Delivery;
+use App\Models\LogisticsMasterOption;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -68,7 +69,10 @@ class FulfillmentInboxService
             ->whereDoesntHave('deliveries')
             ->count();
         $podPending = Delivery::query()
-            ->whereIn('status', ['scheduled', 'in_transit'])
+            ->whereIn('status', LogisticsMasterOption::codesFor([
+                LogisticsMasterOption::WAITING,
+                LogisticsMasterOption::ON_ROAD,
+            ]))
             ->whereHas('order', fn ($query) => $query
                 ->where('order_type', '!=', 'return')
                 ->whereIn('status', ['packed', 'dispatched']))

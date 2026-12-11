@@ -252,11 +252,7 @@
                                         <div class="flex items-center gap-2">
                                             <select name="status"
                                                     class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                                                @foreach(['scheduled', 'in_transit', 'delivered', 'exception'] as $state)
-                                                    <option value="{{ $state }}" {{ $delivery->status === $state ? 'selected' : '' }}>
-                                                        {{ ucfirst(str_replace('_', ' ', $state)) }}
-                                                    </option>
-                                                @endforeach
+                                                @include('admin.logistics.partials.status-options', ['selected' => $delivery->status])
                                             </select>
                                             <button type="submit" 
                                                     class="erp-btn-action">

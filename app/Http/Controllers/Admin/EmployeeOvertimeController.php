@@ -16,6 +16,13 @@ class EmployeeOvertimeController extends Controller
 
     public function all(Request $request)
     {
+        $summary = [
+            'count' => EmployeeOvertime::query()->count(),
+            'hours' => (float) EmployeeOvertime::query()->sum('hours'),
+            'amount' => (float) EmployeeOvertime::query()->sum('amount'),
+            'pending' => EmployeeOvertime::query()->where('status', EmployeeOvertime::STATUS_PENDING)->count(),
+        ];
+
         $query = EmployeeOvertime::with('employee')->orderByDesc('work_date');
 
         if ($status = $request->query('status')) {
@@ -24,7 +31,7 @@ class EmployeeOvertimeController extends Controller
 
         $records = $query->paginate(20)->withQueryString();
 
-        return view('admin.employees.overtime.all', compact('records'));
+        return view('admin.employees.overtime.all', compact('records', 'summary'));
     }
 
     public function index(Employee $employee)

@@ -55,8 +55,15 @@ class ManufacturingDashboardController extends Controller
         $today = now()->startOfDay();
 
         $expiringSoon = Batch::with('product')
+            ->withSum(['stockEntries as on_hand_qty' => function ($query) use ($warehouseIds) {
+                $query->where('status', 'available');
+                if ($warehouseIds !== null) {
+                    $query->whereIn('warehouse_id', $warehouseIds);
+                }
+            }], 'quantity')
             ->whereNotNull('expiry_date')
             ->whereBetween('expiry_date', [$today, $today->copy()->addDays(60)])
+            ->orderBy('expiry_date')
             ->when($warehouseIds !== null, function ($query) use ($warehouseIds) {
                 $query->whereHas('stockEntries', function ($stockQuery) use ($warehouseIds) {
                     $stockQuery->whereIn('warehouse_id', $warehouseIds);
@@ -75,7 +82,7 @@ class ManufacturingDashboardController extends Controller
                     'qty' => $qty,
                     'label' => $product?->name ?? 'Unknown product',
                     'value' => $qty,
-                    'meta' => $group->count() . ' runs',
+                    'meta' => $group->count().' '.($group->count() === 1 ? 'run' : 'runs'),
                 ];
             })
             ->sortByDesc('qty')

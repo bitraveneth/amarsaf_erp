@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $payload['title'] ?? 'Document' }} · {{ $payload['number'] ?? '' }}</title>
     <link rel="stylesheet" href="{{ asset('css/document-print.css') }}?v={{ @filemtime(public_path('css/document-print.css')) ?: 1 }}">
+    @php($printBrand = \App\Helpers\SystemSettings::sanitizeHexColor($company['primary'] ?? null) ?? '#5F4BFF')
+    <style>:root { --color-brand-500: {{ $printBrand }}; }</style>
     @include('documents.partials.styles', compact('company'))
     @if(($payload['sheet'] ?? '') === 'invoice')
         @include('documents.invoice.styles')
@@ -43,6 +45,9 @@
             <div class="doc-toolbar-actions">
                 @if($backUrl)
                     <a href="{{ $backUrl }}" class="doc-btn doc-btn-secondary">{{ __('documents.actions.back') }}</a>
+                @endif
+                @if(! empty($markPaidUrl ?? null))
+                    <a href="{{ $markPaidUrl }}" class="doc-btn doc-btn-primary">Mark as paid</a>
                 @endif
                 <button type="button" class="doc-btn doc-btn-secondary" onclick="window.print()">{{ __('documents.actions.print') }}</button>
                 <a href="{{ route('admin.documents.pdf', ['type' => $type, 'id' => $id]) }}" class="doc-btn doc-btn-primary">{{ __('documents.actions.download_pdf') }}</a>

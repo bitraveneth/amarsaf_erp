@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\EmployeeLeave;
+use App\Models\HrOrgOption;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class EmployeeLeaveController extends Controller
 {
@@ -15,7 +17,14 @@ class EmployeeLeaveController extends Controller
             ->orderByDesc('start_date')
             ->paginate(20);
 
-        return view('admin.employees.leaves.all', compact('leaves'));
+        $typeCounts = EmployeeLeave::query()
+            ->select('type')
+            ->selectRaw('COUNT(*) as aggregate')
+            ->groupBy('type')
+            ->orderByDesc('aggregate')
+            ->pluck('aggregate', 'type');
+
+        return view('admin.employees.leaves.all', compact('leaves', 'typeCounts'));
     }
 
     public function index(Employee $employee)
@@ -59,7 +68,7 @@ class EmployeeLeaveController extends Controller
             abort(404);
         }
 
-        $data = $this->validated($request);
+        $data = $this->validated($request, $leave->type);
 
         // If status changed to approved/rejected, stamp approver
         if (in_array($data['status'], ['approved', 'rejected'], true)) {
@@ -87,17 +96,27 @@ class EmployeeLeaveController extends Controller
             ]);
     }
 
-    protected function validated(Request $request): array
+    protected function validated(Request $request, ?string $currentType = null): array
     {
         $data = $request->validate([
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
-            'type' => 'required|string|max:50',
+            'type' => ['required', 'string', 'max:255', Rule::in($this->allowedLeaveTypes($currentType))],
             'reason' => 'nullable|string|max:255',
             'status' => 'required|in:pending,approved,rejected',
         ]);
 
         return $data;
+    }
+
+    protected function allowedLeaveTypes(?string $currentType = null): array
+    {
+        $allowed = HrOrgOption::names(HrOrgOption::LEAVE_TYPE);
+        if ($currentType && ! in_array($currentType, $allowed, true)) {
+            $allowed[] = $currentType;
+        }
+
+        return $allowed;
     }
 
     public function createGlobal()
@@ -116,7 +135,7 @@ class EmployeeLeaveController extends Controller
             'employee_id' => 'required|exists:employees,id',
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
-            'type' => 'required|string|max:50',
+            'type' => ['required', 'string', 'max:255', Rule::in($this->allowedLeaveTypes())],
             'reason' => 'nullable|string|max:255',
             'status' => 'required|in:pending,approved,rejected',
         ]);

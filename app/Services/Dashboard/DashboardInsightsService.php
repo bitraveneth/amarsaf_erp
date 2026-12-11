@@ -497,7 +497,10 @@ class DashboardInsightsService
     protected function commissionWatch(Carbon $from, Carbon $to): array
     {
         $belowTarget = [];
+        $belowTargetCount = 0;
         $pendingSettlements = 0;
+        $pendingCommissionTotal = 0.0;
+        $agentTargetCount = 0;
 
         if (Schema::hasTable('sales_targets') && Schema::hasTable('invoices')) {
             $targets = SalesTarget::query()
@@ -511,6 +514,8 @@ class DashboardInsightsService
                 if (! $target->agent || (float) $target->target_value <= 0) {
                     continue;
                 }
+
+                $agentTargetCount++;
 
                 $achieved = Invoice::query()
                     ->whereHas('order', fn ($q) => $q->where('agent_id', $target->agent_id))
@@ -531,18 +536,24 @@ class DashboardInsightsService
             }
 
             usort($belowTarget, fn ($a, $b) => $a['value'] <=> $b['value']);
+            $belowTargetCount = count($belowTarget);
             $belowTarget = array_slice($belowTarget, 0, 5);
         }
 
         if (Schema::hasTable('agent_commission_settlements')) {
-            $pendingSettlements = AgentCommissionSettlement::query()
-                ->whereIn('status', ['open', 'approved', 'accrued'])
-                ->count();
+            $pendingQuery = AgentCommissionSettlement::query()
+                ->whereIn('status', ['open', 'approved', 'accrued']);
+
+            $pendingSettlements = (clone $pendingQuery)->count();
+            $pendingCommissionTotal = (float) (clone $pendingQuery)->sum('commission_total');
         }
 
         return [
             'below_target' => $belowTarget,
+            'below_target_count' => $belowTargetCount,
             'pending_settlements' => $pendingSettlements,
+            'pending_commission_total' => $pendingCommissionTotal,
+            'agent_target_count' => $agentTargetCount,
         ];
     }
 

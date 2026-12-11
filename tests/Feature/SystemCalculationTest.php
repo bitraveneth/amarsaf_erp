@@ -2605,7 +2605,7 @@ class SystemCalculationTest extends TestCase
         $this->assertDatabaseCount('deliveries', 1);
     }
 
-    public function test_delivery_rejects_vehicle_assigned_to_another_active_route(): void
+    public function test_delivery_allows_the_same_vehicle_on_another_route(): void
     {
         $admin = User::create([
             'name' => 'Admin',
@@ -2658,15 +2658,20 @@ class SystemCalculationTest extends TestCase
             'status' => 'scheduled',
         ])->assertSessionHasNoErrors();
 
-        $conflictResponse = $this->actingAs($admin)->post(route('admin.deliveries.store'), [
+        $secondResponse = $this->actingAs($admin)->post(route('admin.deliveries.store'), [
             'order_id' => $secondOrder->id,
             'route_id' => $southRouteId,
             'vehicle_id' => $vehicleId,
             'status' => 'scheduled',
         ]);
 
-        $conflictResponse->assertSessionHasErrors('vehicle_id');
-        $this->assertDatabaseCount('deliveries', 1);
+        $secondResponse->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('deliveries', 2);
+        $this->assertDatabaseHas('deliveries', [
+            'order_id' => $secondOrder->id,
+            'route_id' => $southRouteId,
+            'vehicle_id' => $vehicleId,
+        ]);
     }
 
     public function test_vehicle_schedule_allows_any_vehicle_and_falls_back_to_route_default(): void

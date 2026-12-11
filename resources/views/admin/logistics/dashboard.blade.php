@@ -52,6 +52,7 @@
             subtitle="Fleet costs, carrier bills, and unpaid transport payables this month."
         />
         <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('admin.logistics-master.index') }}" class="erp-btn-secondary">Logistics master</a>
             <a href="{{ route('admin.fleet-expenses.create') }}" class="erp-btn-secondary">Add fleet expense</a>
             <a href="{{ route('admin.logistics-bills.create') }}" class="erp-btn-primary">New logistics bill</a>
         </div>

@@ -24,18 +24,13 @@
         :tiles="$insights['supplyChain'] ?? []"
     />
 
-    <div class="dash-insights-split">
-        <x-dashboard.treasury-pulse :treasury="$insights['treasury'] ?? []" />
-        <x-dashboard.delivery-logistics :delivery="$insights['deliveryLogistics'] ?? []" />
-    </div>
+    <x-dashboard.treasury-pulse :treasury="$insights['treasury'] ?? []" />
+
+    <x-dashboard.delivery-logistics :delivery="$insights['deliveryLogistics'] ?? []" />
 
     <x-dashboard.commission-watch :commission="$insights['commissionWatch'] ?? []" />
 
     <x-dashboard.hr-glance :hr="$insights['hrGlance'] ?? []" />
 
     <x-dashboard.inventory-feed :movements="$insights['inventoryFeed'] ?? []" />
-
-    <x-dashboard.report-shortcuts :reports="$insights['reportShortcuts'] ?? []" />
-
-    <x-dashboard.erp-cycle />
 </div>

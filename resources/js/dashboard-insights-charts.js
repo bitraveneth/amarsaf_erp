@@ -67,6 +67,7 @@ function baseChartOptions(type, height) {
         chart: {
             type,
             height,
+            background: 'transparent',
             toolbar: { show: false },
             foreColor: theme.foreColor,
             fontFamily: window.erpUiFontStack,

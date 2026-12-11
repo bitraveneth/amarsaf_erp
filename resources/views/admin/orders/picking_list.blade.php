@@ -20,7 +20,7 @@
 <div class="erp-order-page erp-order-page--index erp-po-show screen-picking-list">
     <x-admin.order-toolbar
         :title="'Picking list · Order #' . $order->id"
-        :subtitle="$order->agent->name . ' · Delivery ' . (optional($order->delivery_date)->format('d M Y') ?? 'TBD')"
+        :subtitle="$order->buyerName() . ' · Delivery ' . (optional($order->delivery_date)->format('d M Y') ?? 'TBD')"
         :back-url="route('admin.orders.show', $order)"
         back-label="Back to order"
     >

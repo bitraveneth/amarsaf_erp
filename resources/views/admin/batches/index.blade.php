@@ -89,63 +89,43 @@
                         </div>
                     </div>
 
-                    <!-- Batch Code -->
                     <div>
                         <label for="modal_batch_code" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Batch Code <span class="text-error-500">*</span>
+                            Batch code
                         </label>
-                        <div class="relative">
-                            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                                <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
-                                </svg>
-                            </div>
-                            <input type="text" 
-                                   id="modal_batch_code" 
-                                   name="batch_code" 
-                                   required
-                                   placeholder="e.g. BATCH-2024-001"
-                                   class="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 py-2.5 text-sm text-gray-900 placeholder-gray-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-400">
-                        </div>
+                        <input type="text"
+                               id="modal_batch_code"
+                               readonly
+                               placeholder="Select a product"
+                               class="erp-input w-full font-mono">
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Generated from the pattern in Manufacturing master.</p>
                     </div>
 
-                    <!-- Production Date -->
                     <div>
                         <label for="modal_production_date" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Production Date <span class="text-error-500">*</span>
+                            Production date <span class="text-error-500">*</span>
                         </label>
-                        <div class="relative">
-                            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                                <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                                </svg>
-                            </div>
-                            <input type="date" 
-                                   id="modal_production_date" 
-                                   name="production_date" 
-                                   value="{{ now()->format('Y-m-d') }}" 
-                                   required
-                                   class="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                        </div>
+                        <input type="text"
+                               id="modal_production_date"
+                               name="production_date"
+                               value="{{ now()->format('Y-m-d') }}"
+                               required
+                               autocomplete="off"
+                               placeholder="Select a date"
+                               class="erp-input w-full">
                     </div>
 
-                    <!-- Expiry Date -->
                     <div>
                         <label for="modal_expiry_date" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Expiry Date
+                            Expiry date
                         </label>
-                        <div class="relative">
-                            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                                <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                                </svg>
-                            </div>
-                            <input type="date" 
-                                   id="modal_expiry_date" 
-                                   name="expiry_date" 
-                                   value="{{ now()->addYear()->format('Y-m-d') }}"
-                                   class="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                        </div>
+                        <input type="text"
+                               id="modal_expiry_date"
+                               name="expiry_date"
+                               value="{{ now()->addYear()->format('Y-m-d') }}"
+                               autocomplete="off"
+                               placeholder="Select a date"
+                               class="erp-input w-full">
                         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Leave blank if no expiry date</p>
                     </div>
 
@@ -212,79 +192,15 @@
 
     <!-- Batches List -->
     @if($batches->isNotEmpty())
-        <!-- Summary Stats -->
-        @php
-            $totalBatches = $batches instanceof \Illuminate\Pagination\LengthAwarePaginator ? $batches->total() : $batches->count();
-            $approvedBatches = $batches->where('qc_status', 'approved')->count();
-            $pendingBatches = $batches->where('qc_status', 'pending')->count();
-            $rejectedBatches = $batches->where('qc_status', 'rejected')->count();
-            
-            $expiringSoon = $batches->filter(function($batch) {
-                if (!$batch->expiry_date) return false;
-                $expiryDate = \Carbon\Carbon::parse($batch->expiry_date);
-                return $expiryDate->isFuture() && $expiryDate->diffInDays(now()) <= 90;
-            })->count();
-        @endphp
-
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div class="rounded-xl bg-white p-5 border border-gray-200 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Total Batches</p>
-                        <p class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{{ $totalBatches }}</p>
-                    </div>
-                    <div class="rounded-lg bg-brand-50 p-2.5 dark:bg-brand-500/10">
-                        <svg class="h-5 w-5 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-                        </svg>
-                    </div>
-                </div>
-            </div>
-
-            <div class="rounded-xl bg-white p-5 border border-gray-200 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Approved</p>
-                        <p class="mt-2 text-2xl font-semibold text-success-600 dark:text-success-400">{{ $approvedBatches }}</p>
-                    </div>
-                    <div class="rounded-lg bg-success-50 p-2.5 dark:bg-success-500/10">
-                        <svg class="h-5 w-5 text-success-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                    </div>
-                </div>
-            </div>
-
-            <div class="rounded-xl bg-white p-5 border border-gray-200 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Pending QC</p>
-                        <p class="mt-2 text-2xl font-semibold text-orange-600 dark:text-orange-400">{{ $pendingBatches }}</p>
-                    </div>
-                    <div class="rounded-lg bg-orange-50 p-2.5 dark:bg-orange-500/10">
-                        <svg class="h-5 w-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                    </div>
-                </div>
-            </div>
-
-            <div class="rounded-xl bg-white p-5 border border-gray-200 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Expiring Soon</p>
-                        <p class="mt-2 text-2xl font-semibold {{ $expiringSoon > 0 ? 'text-error-600 dark:text-error-500' : 'text-gray-900 dark:text-white' }}">
-                            {{ $expiringSoon }}
-                        </p>
-                    </div>
-                    <div class="rounded-lg {{ $expiringSoon > 0 ? 'bg-error-50 dark:bg-error-500/10' : 'bg-gray-100 dark:bg-gray-800' }}">
-                        <svg class="h-5 w-5 {{ $expiringSoon > 0 ? 'text-error-500' : 'text-gray-500 dark:text-gray-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                        </svg>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <x-dashboard.snapshot-kpis
+            :show-header="false"
+            :cards="[
+                ['label' => 'Total batches', 'numeric' => number_format($batchStats['total']), 'caption' => 'Production lots on record', 'tone' => 'brand', 'icon' => 'production'],
+                ['label' => 'Approved', 'numeric' => number_format($batchStats['approved']), 'caption' => 'QC approved lots', 'tone' => 'success', 'icon' => 'check'],
+                ['label' => 'Pending QC', 'numeric' => number_format($batchStats['pending']), 'caption' => 'Waiting for quality check', 'tone' => 'orange', 'valueTone' => $batchStats['pending'] > 0 ? 'warning' : 'neutral', 'icon' => 'clock'],
+                ['label' => 'Expiring soon', 'numeric' => number_format($batchStats['expiring']), 'caption' => 'Within the next 90 days', 'tone' => 'error', 'valueTone' => $batchStats['expiring'] > 0 ? 'danger' : 'neutral', 'icon' => 'calendar'],
+            ]"
+        />
 
         <!-- Batches Table -->
         <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
@@ -454,14 +370,41 @@
         const cancelBtn = document.getElementById('cancel-modal-btn');
         
         // Reset form function
+        const previewUrl = @json(route('admin.batches.preview-code'));
+        const today = @json(now()->format('Y-m-d'));
+        const nextYear = @json(now()->addYear()->format('Y-m-d'));
+        let productionPicker = null;
+        let expiryPicker = null;
+
+        function bindCalendar(id, defaultDate, onChange) {
+            const input = document.getElementById(id);
+            if (!input || !window.flatpickr) {
+                return null;
+            }
+            return window.flatpickr(input, {
+                dateFormat: 'Y-m-d',
+                altInput: true,
+                altFormat: 'd M Y',
+                allowInput: false,
+                disableMobile: true,
+                defaultDate: defaultDate,
+                onChange: onChange,
+                onReady(_dates, _str, instance) {
+                    if (instance.altInput) {
+                        instance.altInput.className = input.className;
+                    }
+                },
+            });
+        }
+
         function resetForm() {
             const form = document.getElementById('add-batch-form');
             if (form) {
                 form.reset();
-                // Set default values
-                document.getElementById('modal_production_date').value = '{{ now()->format('Y-m-d') }}';
-                document.getElementById('modal_expiry_date').value = '{{ now()->addYear()->format('Y-m-d') }}';
                 document.getElementById('modal_qc_status').value = 'pending';
+                document.getElementById('modal_batch_code').value = '';
+                if (productionPicker) productionPicker.setDate(today, true);
+                if (expiryPicker) expiryPicker.setDate(nextYear, false);
             }
         }
         
@@ -504,24 +447,32 @@
             }
         });
         
-        // Auto-generate batch code based on product and date
         const productSelect = document.getElementById('modal_product_id');
         const batchCodeInput = document.getElementById('modal_batch_code');
         const prodDateInput = document.getElementById('modal_production_date');
-        
-        function generateBatchCode() {
-            if (productSelect.value && prodDateInput.value) {
-                const productId = productSelect.value;
-                const date = new Date(prodDateInput.value);
-                const year = date.getFullYear();
-                const month = String(date.getMonth() + 1).padStart(2, '0');
-                const day = String(date.getDate()).padStart(2, '0');
-                batchCodeInput.value = `BATCH-${productId}-${year}${month}${day}`;
+
+        async function refreshBatchCode() {
+            if (!productSelect || !batchCodeInput || !prodDateInput) {
+                return;
             }
+            if (!productSelect.value || !prodDateInput.value) {
+                batchCodeInput.value = '';
+                return;
+            }
+            const url = new URL(previewUrl, window.location.origin);
+            url.searchParams.set('product_id', productSelect.value);
+            url.searchParams.set('production_date', prodDateInput.value);
+            const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+            if (!response.ok) {
+                return;
+            }
+            const data = await response.json();
+            batchCodeInput.value = data.batch_code || '';
         }
-        
-        if (productSelect) productSelect.addEventListener('change', generateBatchCode);
-        if (prodDateInput) prodDateInput.addEventListener('change', generateBatchCode);
+
+        productionPicker = bindCalendar('modal_production_date', today, refreshBatchCode);
+        expiryPicker = bindCalendar('modal_expiry_date', nextYear);
+        if (productSelect) productSelect.addEventListener('change', refreshBatchCode);
     });
 </script>
 @endpush

@@ -93,18 +93,19 @@
             subtitle="Operations at a glance, plus period performance when you need it."
         />
         <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('admin.manufacturing-master.index') }}" class="erp-btn-secondary">Master</a>
             <a href="{{ route('admin.boms.index') }}" class="erp-btn-secondary">BOMs</a>
             <a href="{{ route('admin.production.create') }}" class="erp-btn-primary">New production run</a>
         </div>
     </div>
 
     {{-- Zone 1: Operations (live — not affected by reporting period) --}}
-    <section class="mt-2 space-y-2">
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-theme-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6">
+    <section class="space-y-8">
+        <div class="mfg-dash-flow rounded-2xl border border-gray-200 bg-white p-5 shadow-theme-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6">
             <x-admin.order-workflow
                 type="manufacturing"
                 :step="$flowStep"
-                :in-progress="$flowInProgress"
+                :in-progress="false"
                 variant="procurement"
                 label="Manufacturing process"
             />
@@ -147,61 +148,83 @@
         @endif
 
         <x-dashboard.snapshot-kpis
-            eyebrow="Operations"
+            eyebrow=""
             title="What needs attention now"
-            description="Live QC backlog, stock posting queue, and batch expiry — always current."
+            description=""
             :cards="$opsCards"
         />
 
-        <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-sm dark:border-gray-800 dark:bg-gray-900">
-            <x-dashboard.section-header
-                title="Expiring batches"
-                description="Stock batches expiring within 60 days — not filtered by reporting period."
-                class="mb-4"
-            >
-                <x-slot:actions>
-                    <a href="{{ route('admin.batches.index') }}" class="erp-btn-secondary !px-3 !py-1.5 !text-xs">All batches</a>
-                </x-slot:actions>
-            </x-dashboard.section-header>
-            <div class="erp-table-card">
-                <div class="erp-table-wrap">
-                    <table class="erp-table w-full">
-                        <thead>
-                            <tr>
-                                <th>Batch</th>
-                                <th>Product</th>
-                                <th>Expires</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($expiringSoon->take(5) as $batch)
-                                <tr>
-                                    <td>
-                                        <a href="{{ route('admin.batches.show', $batch) }}" class="font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
-                                            {{ $batch->batch_code ?? ('Batch #' . $batch->id) }}
-                                        </a>
-                                    </td>
-                                    <td>{{ $batch->product->name ?? '—' }}</td>
-                                    <td class="whitespace-nowrap">{{ $batch->expiry_date?->format('d M Y') ?? '—' }}</td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="3" class="py-6 text-center text-sm text-gray-500">No batches expiring soon.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
     </section>
 
-    {{-- Zone 2: Performance (reporting period drives all content below) --}}
-    <section class="mt-8 space-y-2 rounded-2xl border border-gray-200/80 bg-gray-50/50 p-4 dark:border-gray-800 dark:bg-gray-900/40 sm:p-5">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-400">Performance</p>
-                <h2 class="mt-1 text-lg font-semibold text-gray-900 dark:text-white">Output in selected period</h2>
+    <section>
+        <x-dashboard.section-header
+            title="Expiring batches"
+            description="Stock batches expiring within 60 days — not filtered by reporting period."
+            class="mb-5"
+        >
+            <x-slot:actions>
+                <a href="{{ route('admin.batches.index') }}" class="erp-btn-secondary !px-3 !py-1.5 !text-xs">All batches</a>
+            </x-slot:actions>
+        </x-dashboard.section-header>
+        <div class="erp-table-card">
+            <div class="erp-table-wrap">
+                <table class="erp-table w-full">
+                    <thead>
+                        <tr>
+                            <th>Batch</th>
+                            <th>Product</th>
+                            <th>Produced</th>
+                            <th class="is-right">On hand</th>
+                            <th>QC</th>
+                            <th>Expires</th>
+                            <th class="is-right">Days left</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($expiringSoon->take(5) as $batch)
+                            @php
+                                $daysLeft = $batch->expiry_date
+                                    ? (int) now()->startOfDay()->diffInDays($batch->expiry_date->copy()->startOfDay(), false)
+                                    : null;
+                                $qcKey = $batch->qc_status ?? 'pending';
+                                $qcClass = $qcStatusTones[$qcKey] ?? $qcStatusTones['pending'];
+                            @endphp
+                            <tr>
+                                <td>
+                                    <a href="{{ route('admin.batches.show', $batch) }}" class="font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
+                                        {{ $batch->batch_code ?? ('Batch #' . $batch->id) }}
+                                    </a>
+                                </td>
+                                <td>{{ $batch->product->name ?? '—' }}</td>
+                                <td class="whitespace-nowrap">{{ $batch->production_date?->format('d M Y') ?? '—' }}</td>
+                                <td class="is-right erp-table-num">{{ number_format((float) ($batch->on_hand_qty ?? 0), 0) }}</td>
+                                <td>
+                                    <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium {{ $qcClass }}">
+                                        {{ $qcStatusLabels[$qcKey] ?? ucfirst($qcKey) }}
+                                    </span>
+                                </td>
+                                <td class="whitespace-nowrap">{{ $batch->expiry_date?->format('d M Y') ?? '—' }}</td>
+                                <td @class([
+                                    'is-right font-semibold tabular-nums',
+                                    'text-error-600 dark:text-error-400' => $daysLeft !== null && $daysLeft <= 7,
+                                    'text-orange-600 dark:text-orange-400' => $daysLeft !== null && $daysLeft > 7 && $daysLeft <= 30,
+                                    'text-gray-700 dark:text-gray-300' => $daysLeft === null || $daysLeft > 30,
+                                ])>
+                                    {{ $daysLeft === null ? '—' : ($daysLeft === 0 ? 'Today' : number_format($daysLeft)) }}
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="py-6 text-center text-sm text-gray-500">No batches expiring soon.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
+        </div>
+    </section>
+
+    <section class="flex flex-col gap-12">
+        <x-dashboard.section-header title="Output in selected period" class="!mb-2">
+            <x-slot:actions>
                 <x-dashboard.period-filter
                     variant="compact"
                     :action="route('admin.manufacturing.dashboard')"
@@ -211,15 +234,9 @@
                     :range-options="$rangeOptions"
                     :period-label="$periodLabel"
                 />
-                <a href="{{ route('admin.reports.production', $reportPeriodParams) }}"
-                   class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-brand-600 shadow-theme-xs hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-brand-400 dark:hover:bg-white/[0.03]">
-                    Full report
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
-                    </svg>
-                </a>
-            </div>
-        </div>
+                <a href="{{ route('admin.reports.production', $reportPeriodParams) }}" class="erp-btn-secondary !px-3 !py-1.5 !text-xs">Full report</a>
+            </x-slot:actions>
+        </x-dashboard.section-header>
 
         <x-dashboard.snapshot-kpis
             :show-header="false"
@@ -228,23 +245,20 @@
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-sm dark:border-gray-800 dark:bg-gray-900">
-                <x-dashboard.section-header
-                    title="Output by line"
-                    description="Quantity produced per production line in this period."
-                    class="mb-4"
-                />
+                <h3 class="text-base font-semibold text-gray-900 dark:text-white">Output by line</h3>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Quantity produced per production line in this period.</p>
                 @if($byLine->isEmpty())
-                    <p class="text-sm text-gray-500 dark:text-gray-400">No line data for this period.</p>
+                    <p class="mt-5 text-sm text-gray-500 dark:text-gray-400">No line data for this period.</p>
                 @else
-                    <dl class="space-y-3">
+                    <dl class="mt-6 space-y-5">
                         @foreach($byLine as $line => $qty)
                             <div>
-                                <div class="mb-1 flex items-center justify-between text-sm">
-                                    <dt class="text-gray-600 dark:text-gray-400">Line {{ $line ?: '—' }}</dt>
-                                    <dd class="font-medium text-gray-900 dark:text-white">{{ number_format($qty, 0) }}</dd>
+                                <div class="mb-2 flex items-center justify-between gap-4 text-sm">
+                                    <dt class="text-gray-600 dark:text-gray-300">{{ str_starts_with(strtolower((string) $line), 'line') ? $line : 'Line '.($line ?: '—') }}</dt>
+                                    <dd class="font-semibold tabular-nums text-gray-900 dark:text-white">{{ number_format($qty, 0) }}</dd>
                                 </div>
-                                <div class="h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-                                    <div class="h-full rounded-full bg-brand-500 transition-all"
+                                <div class="h-2.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+                                    <div class="h-full rounded-full bg-brand-500"
                                          style="width: {{ $lineMax > 0 ? min(100, ($qty / $lineMax) * 100) : 0 }}%"></div>
                                 </div>
                             </div>
@@ -254,23 +268,20 @@
             </section>
 
             <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-sm dark:border-gray-800 dark:bg-gray-900">
-                <x-dashboard.section-header
-                    title="Output by shift"
-                    description="Shift-level production totals in this period."
-                    class="mb-4"
-                />
+                <h3 class="text-base font-semibold text-gray-900 dark:text-white">Output by shift</h3>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Shift-level production totals in this period.</p>
                 @if($byShift->isEmpty())
-                    <p class="text-sm text-gray-500 dark:text-gray-400">No shift data for this period.</p>
+                    <p class="mt-5 text-sm text-gray-500 dark:text-gray-400">No shift data for this period.</p>
                 @else
-                    <dl class="space-y-3">
+                    <dl class="mt-6 space-y-5">
                         @foreach($byShift as $shift => $qty)
                             <div>
-                                <div class="mb-1 flex items-center justify-between text-sm">
-                                    <dt class="text-gray-600 dark:text-gray-400">Shift {{ $shift ?: '—' }}</dt>
-                                    <dd class="font-medium text-gray-900 dark:text-white">{{ number_format($qty, 0) }}</dd>
+                                <div class="mb-2 flex items-center justify-between gap-4 text-sm">
+                                    <dt class="text-gray-600 dark:text-gray-300">Shift {{ $shift ?: '—' }}</dt>
+                                    <dd class="font-semibold tabular-nums text-gray-900 dark:text-white">{{ number_format($qty, 0) }}</dd>
                                 </div>
-                                <div class="h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-                                    <div class="h-full rounded-full bg-brand-500 transition-all"
+                                <div class="h-2.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+                                    <div class="h-full rounded-full bg-blue-500"
                                          style="width: {{ $shiftMax > 0 ? min(100, ($qty / $shiftMax) * 100) : 0 }}%"></div>
                                 </div>
                             </div>
@@ -283,32 +294,36 @@
         <section>
             <x-dashboard.section-header
                 title="Top products"
-                description="Highest output in the selected period."
-                class="mb-4"
+                description="Share of output in the selected period."
+                class="mb-5"
             />
-            <div class="erp-table-card">
-                <div class="erp-table-wrap">
-                    <table class="erp-table w-full">
-                        <thead>
-                            <tr>
-                                <th>Product</th>
-                                <th class="is-right">Qty</th>
-                                <th class="is-right">Runs</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($topProducts as $row)
-                                <tr>
-                                    <td class="font-medium text-gray-900 dark:text-white">{{ $row['label'] }}</td>
-                                    <td class="is-right erp-table-num">{{ number_format($row['value'], 0) }}</td>
-                                    <td class="is-right text-sm text-gray-500 dark:text-gray-400">{{ $row['meta'] }}</td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="3" class="py-6 text-center text-sm text-gray-500">No production runs in this period.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
+            @php
+                $topMax = max(1, (float) $topProducts->max('value'));
+                $topTotal = max(1, (float) $topProducts->sum('value'));
+                $topBarTones = ['bg-brand-500', 'bg-blue-500', 'bg-orange-500', 'bg-success-500', 'bg-brand-600'];
+            @endphp
+            <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-sm dark:border-gray-800 dark:bg-gray-900">
+                @forelse($topProducts as $row)
+                    <div @class(['grid grid-cols-[2rem_minmax(0,1fr)_5.5rem] items-center gap-4', 'mt-5' => ! $loop->first])>
+                        <span class="text-sm font-semibold tabular-nums text-gray-400 dark:text-gray-500">{{ $loop->iteration }}</span>
+                        <div class="min-w-0">
+                            <div class="mb-2 flex items-center justify-between gap-3">
+                                <p class="truncate text-sm font-medium text-gray-900 dark:text-white">{{ $row['label'] }}</p>
+                                <p class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{{ $row['meta'] }}</p>
+                            </div>
+                            <div class="h-3 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+                                <div class="h-full rounded-full {{ $topBarTones[$loop->index] ?? 'bg-brand-500' }}"
+                                     style="width: {{ min(100, ($row['value'] / $topMax) * 100) }}%"></div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm font-semibold tabular-nums text-gray-900 dark:text-white">{{ number_format($row['value'], 0) }}</p>
+                            <p class="text-xs tabular-nums text-gray-500 dark:text-gray-400">{{ number_format(($row['value'] / $topTotal) * 100, 0) }}%</p>
+                        </div>
+                    </div>
+                @empty
+                    <p class="text-sm text-gray-500 dark:text-gray-400">No production runs in this period.</p>
+                @endforelse
             </div>
         </section>
 
@@ -316,7 +331,7 @@
             <x-dashboard.section-header
                 title="Recent production runs"
                 description="Latest runs recorded in the selected period."
-                class="mb-4"
+                class="mb-5"
             >
                 <x-slot:actions>
                     <a href="{{ route('admin.production.index') }}" class="erp-btn-secondary !px-3 !py-1.5 !text-xs">View all</a>

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Delivery;
 use App\Models\DeliveryItem;
 use App\Models\DeliveryRoute;
+use App\Models\LogisticsMasterOption;
 use App\Models\Order;
 use App\Models\StockEntry;
 use App\Models\StockMovement;
@@ -29,7 +30,14 @@ class DeliveryController extends Controller
             ->orderByDesc('created_at')
             ->paginate(12);
 
-        return view('admin.deliveries.index', compact('deliveries'));
+        $deliveryStats = [
+            'total' => Delivery::query()->count(),
+            'waiting' => Delivery::query()->whereIn('status', LogisticsMasterOption::codesFor([LogisticsMasterOption::WAITING]))->count(),
+            'transit' => Delivery::query()->whereIn('status', LogisticsMasterOption::codesFor([LogisticsMasterOption::ON_ROAD]))->count(),
+            'delivered' => Delivery::query()->whereIn('status', LogisticsMasterOption::codesFor([LogisticsMasterOption::DELIVERED]))->count(),
+        ];
+
+        return view('admin.deliveries.index', compact('deliveries', 'deliveryStats'));
     }
 
     public function show(Delivery $delivery)
@@ -54,7 +62,10 @@ class DeliveryController extends Controller
     public function packingIndex()
     {
         $deliveries = Delivery::with(['order.agent', 'route', 'vehicle', 'pod'])
-            ->whereIn('status', ['scheduled', 'in_transit'])
+            ->whereIn('status', LogisticsMasterOption::codesFor([
+                LogisticsMasterOption::WAITING,
+                LogisticsMasterOption::ON_ROAD,
+            ]))
             ->orderByDesc('created_at')
             ->paginate(12);
 
@@ -97,7 +108,11 @@ class DeliveryController extends Controller
             ],
             'route_id' => 'nullable|exists:delivery_routes,id',
             'vehicle_id' => 'nullable|exists:vehicles,id',
-            'status' => 'required|in:scheduled,in_transit,exception',
+            'status' => ['required', Rule::in(LogisticsMasterOption::codesFor([
+                LogisticsMasterOption::WAITING,
+                LogisticsMasterOption::ON_ROAD,
+                LogisticsMasterOption::PROBLEM,
+            ]))],
             'exception_notes' => 'nullable|string',
             'pod_photo' => 'nullable|image',
         ]);
@@ -143,7 +158,12 @@ class DeliveryController extends Controller
         $data = $request->validate([
             'route_id' => 'nullable|exists:delivery_routes,id',
             'vehicle_id' => 'nullable|exists:vehicles,id',
-            'status' => 'required|in:scheduled,in_transit,delivered,exception',
+            'status' => ['required', Rule::in(LogisticsMasterOption::codesFor([
+                LogisticsMasterOption::WAITING,
+                LogisticsMasterOption::ON_ROAD,
+                LogisticsMasterOption::DELIVERED,
+                LogisticsMasterOption::PROBLEM,
+            ]))],
             'sequence' => 'nullable|integer|min:1',
             'exception_notes' => 'nullable|string',
             'pod_photo' => 'nullable|image',
@@ -187,9 +207,9 @@ class DeliveryController extends Controller
 
             $order = $delivery->order;
 
-            // If the status has just changed to in_transit, mark the order as dispatched.
-            if ($originalStatus !== 'in_transit'
-                && $delivery->status === 'in_transit'
+            // A status that means "on the road" marks the order as dispatched.
+            if (! LogisticsMasterOption::matches($originalStatus, [LogisticsMasterOption::ON_ROAD])
+                && LogisticsMasterOption::matches($delivery->status, [LogisticsMasterOption::ON_ROAD])
                 && $order
                 && $order->status !== 'dispatched') {
 
@@ -202,8 +222,10 @@ class DeliveryController extends Controller
                 ]);
             }
 
-            // If the status has just changed to delivered, update the order and adjust stock.
-            if ($originalStatus !== 'delivered' && $delivery->status === 'delivered' && $order) {
+            // A status that means "delivered" updates the order and adjusts stock.
+            if (! LogisticsMasterOption::matches($originalStatus, [LogisticsMasterOption::DELIVERED])
+                && LogisticsMasterOption::matches($delivery->status, [LogisticsMasterOption::DELIVERED])
+                && $order) {
                 if ($order->status !== 'delivered') {
                     $order->update(['status' => 'delivered']);
                 }
@@ -507,13 +529,13 @@ class DeliveryController extends Controller
 
         $shouldPersist = collect($podPayload)->filter(function ($value) {
             return $value !== null && $value !== '';
-        })->isNotEmpty() || $delivery->status === 'delivered';
+        })->isNotEmpty() || LogisticsMasterOption::matches($delivery->status, [LogisticsMasterOption::DELIVERED]);
 
         if (! $shouldPersist) {
             return;
         }
 
-        if (empty($podPayload['delivered_at']) && $delivery->status === 'delivered') {
+        if (empty($podPayload['delivered_at']) && LogisticsMasterOption::matches($delivery->status, [LogisticsMasterOption::DELIVERED])) {
             $podPayload['delivered_at'] = now();
         }
 

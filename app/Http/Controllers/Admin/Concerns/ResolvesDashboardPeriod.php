@@ -27,7 +27,7 @@ trait ResolvesDashboardPeriod
 
         // Preset ranges (including lifetime) always win over leftover from/to
         // query params so a prior custom pick cannot override "Lifetime".
-        $presetRanges = ['7d', 'month', 'quarter', 'year', 'lifetime', 'all'];
+        $presetRanges = ['today', '7d', 'week', 'month', 'quarter', 'year', 'lifetime', 'all'];
 
         if ($range === 'custom' || (! $range && $hasCustomDates)) {
             $from = $request->filled('from')
@@ -54,6 +54,14 @@ trait ResolvesDashboardPeriod
         }
 
         switch ($range) {
+            case 'today':
+                $from = $today->copy()->startOfDay();
+                $to = $today->copy()->endOfDay();
+                break;
+            case 'week':
+                $from = $today->copy()->startOfWeek(Carbon::MONDAY)->startOfDay();
+                $to = $today->copy()->endOfDay();
+                break;
             case '7d':
                 $from = $today->copy()->subDays(6)->startOfDay();
                 $to = $today->copy()->endOfDay();
@@ -78,7 +86,7 @@ trait ResolvesDashboardPeriod
                 $range = 'month';
                 break;
             default:
-                $range = in_array($defaultRange, ['7d', 'month', 'quarter', 'year', 'lifetime'], true)
+                $range = in_array($defaultRange, ['today', '7d', 'week', 'month', 'quarter', 'year', 'lifetime'], true)
                     ? $defaultRange
                     : 'month';
 

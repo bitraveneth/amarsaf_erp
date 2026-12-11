@@ -31,13 +31,13 @@
 
             <div class="po-create__field">
                 <label for="bill_date" class="po-create__label">Bill date <span class="po-create__req">*</span></label>
-                <input type="date" id="bill_date" name="bill_date" x-model="billDate" required class="po-create__input">
+                <input type="text" id="bill_date" name="bill_date" x-ref="billDateInput" required class="po-create__input" autocomplete="off" placeholder="Select a date">
                 @error('bill_date')<p class="po-create__error">{{ $message }}</p>@enderror
             </div>
 
             <div class="po-create__field">
                 <label for="due_date" class="po-create__label">Due date</label>
-                <input type="date" id="due_date" name="due_date" x-model="dueDate" class="po-create__input">
+                <input type="text" id="due_date" name="due_date" x-ref="dueDateInput" class="po-create__input" autocomplete="off" placeholder="Select a date">
             </div>
 
             <div class="po-create__field">
@@ -61,7 +61,7 @@
 
             <div class="po-create__field">
                 <label for="trip_date" class="po-create__label">Trip date</label>
-                <input type="date" id="trip_date" name="trip_date" x-model="tripDate" class="po-create__input">
+                <input type="text" id="trip_date" name="trip_date" x-ref="tripDateInput" class="po-create__input" autocomplete="off" placeholder="Select a date">
             </div>
 
             <div class="po-create__field po-create__field--wide">
@@ -188,6 +188,36 @@
                     serviceType: config.serviceType || 'external_freight',
                     routeId: config.routeId || '',
                     tripDate: config.tripDate || '',
+                    init() {
+                        this.$nextTick(() => {
+                            this.mountDate(this.$refs.billDateInput, this.billDate);
+                            this.mountDate(this.$refs.dueDateInput, this.dueDate);
+                            this.mountDate(this.$refs.tripDateInput, this.tripDate);
+                        });
+                    },
+                    mountDate(input, value) {
+                        if (!input || !window.flatpickr) {
+                            return;
+                        }
+                        window.flatpickr(input, {
+                            dateFormat: 'Y-m-d',
+                            altInput: true,
+                            altFormat: 'd M Y',
+                            allowInput: false,
+                            disableMobile: true,
+                            defaultDate: value || null,
+                            onReady(_dates, _str, instance) {
+                                if (!instance.altInput) {
+                                    return;
+                                }
+                                instance.altInput.className = input.className;
+                                if (input.required) {
+                                    instance.altInput.required = true;
+                                    input.required = false;
+                                }
+                            },
+                        });
+                    },
                     notes: config.notes || '',
                     vatAmount: config.vatAmount ?? 0,
                     rows: (config.initialRows || []).map((row, index) => ({

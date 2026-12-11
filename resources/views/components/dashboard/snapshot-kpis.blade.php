@@ -18,6 +18,9 @@
 ])
 
 @php
+    $currencyMark = config('app.currency_symbol', '৳');
+    $currencyMark = is_string($currencyMark) && trim($currencyMark) !== '' ? trim($currencyMark) : '৳';
+
     $cards = $cards ?? [
         [
             'label' => 'Agents',
@@ -49,7 +52,7 @@
         [
             'label' => 'Revenue',
             'numeric' => number_format((float) $monthlyAchieved, 0),
-            'currency' => $currencyCode,
+            'currency' => $currencyMark,
             'caption' => $currentMonthLabel . ' invoiced sales',
             'href' => route('admin.finance.index'),
             'tone' => 'purple',
@@ -59,7 +62,7 @@
         [
             'label' => 'Receivables',
             'numeric' => number_format((float) $outstandingReceivables, 0),
-            'currency' => $currencyCode,
+            'currency' => $currencyMark,
             'caption' => 'Outstanding invoice balance',
             'href' => route('admin.finance.index'),
             'tone' => 'orange',
@@ -144,7 +147,12 @@
             $valueTone = $card['valueTone'] ?? 'neutral';
             $valueClass = trim('dash-snapshot-metric-value ' . ($valueToneClasses[$valueTone] ?? ''));
         @endphp
-        <a href="{{ $card['href'] }}" class="dash-snapshot-metric dash-snapshot-metric--{{ $card['tone'] }} group">
+        @php $cardHref = $card['href'] ?? null; @endphp
+        @if(filled($cardHref))
+        <a href="{{ $cardHref }}" class="dash-snapshot-metric dash-snapshot-metric--{{ $card['tone'] }} group">
+        @else
+        <div class="dash-snapshot-metric dash-snapshot-metric--{{ $card['tone'] }}">
+        @endif
             <div class="dash-snapshot-metric-head">
                 <p class="dash-snapshot-metric-label">{{ $card['label'] }}</p>
                 <span class="dash-snapshot-icon dash-snapshot-icon--{{ $card['tone'] }}">
@@ -184,6 +192,26 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Z" />
                             </svg>
                             @break
+                        @case('bills')
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                            </svg>
+                            @break
+                        @case('calendar')
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
+                            </svg>
+                            @break
+                        @case('clock')
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                            </svg>
+                            @break
+                        @case('check')
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                            </svg>
+                            @break
                         @default
                             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
@@ -192,14 +220,18 @@
                 </span>
             </div>
 
-            <p class="{{ $valueClass }}" title="{{ isset($card['currency']) ? $card['currency'] . ' ' . $card['numeric'] : $card['numeric'] }}">
+            <p class="{{ $valueClass }}" title="{{ isset($card['currency']) ? $currencyMark . ' ' . $card['numeric'] : $card['numeric'] }}">
                 @if(isset($card['currency']))
-                    <span class="dash-snapshot-metric-currency">{{ $card['currency'] }}</span>
+                    <span class="dash-snapshot-metric-currency">{{ $currencyMark }}</span>
                 @endif
                 <span class="dash-snapshot-metric-number">{{ $card['numeric'] }}</span>
             </p>
             <p class="dash-snapshot-metric-caption">{{ $card['caption'] }}</p>
+        @if(filled($cardHref))
         </a>
+        @else
+        </div>
+        @endif
     @endforeach
     </div>
 </div>

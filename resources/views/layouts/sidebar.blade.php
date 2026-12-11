@@ -67,7 +67,7 @@
         }
     }"
     :class="{
-        'w-[290px]': $store.sidebar.isExpanded || $store.sidebar.isMobileOpen,
+        'w-[340px]': $store.sidebar.isExpanded || $store.sidebar.isMobileOpen,
         'w-[90px]': !($store.sidebar.isExpanded || $store.sidebar.isMobileOpen),
         'translate-x-0': $store.sidebar.isMobileOpen,
         '-translate-x-full xl:translate-x-0': !$store.sidebar.isMobileOpen

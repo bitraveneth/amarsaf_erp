@@ -288,7 +288,9 @@ Official Saf palette (CSS tokens in `resources/css/app.css` `@theme`):
 |------|-------------|--------|
 | Primary purple | `brand-500` · `#5F4BFF` | Buttons, links, focus rings, charts |
 | Primary dark | `brand-600` · `#4D39E6` | Hover, secondary accent |
-| Deep black | `#0E0F14` | Dark canvas, primary text (light mode) |
+| Ink | `#0E0F14` | Primary text in light mode |
+| Dark page | `#1C2230` | Dark-mode page, header, and deepest surface |
+| Dark card | `#252C3C` | Dark-mode cards, sidebar, and panels |
 | Cream canvas | `#FAF7F2` | Light-mode page background |
 | Light gray | `#F3F4F6` | Dark-mode text |
 | Soft lavender | `#E9E4FF` | Tinted surfaces, highlights |
@@ -298,9 +300,9 @@ Official Saf palette (CSS tokens in `resources/css/app.css` `@theme`):
 | Urgency orange | `warning-500` · `#FF8A24` | Warnings, due-soon states |
 | Error red | `error-500` · `#EF4444` | Errors, overdue, destructive |
 
-Admin → Settings → Colors can override primary/secondary and text colors. Use **Reset Saf brand palette** to restore defaults.
+Admin → Settings → Colors edits the live theme for light and dark: page, card, text, muted text, border, brand, and success / warning / danger. Save applies it. **Reset Saf theme** restores the palette below. Type sizes stay on the scale in this guide. There is no separate Sass file.
 
-Do not introduce new hex values in Blade or JS — use Tailwind tokens (`text-brand-500`, `bg-success-50`, etc.).
+Do not introduce new hex values in Blade or JS — use Tailwind tokens (`text-brand-500`, `bg-success-50`, etc.) or the theme variables `--erp-card`, `--erp-text`, `--erp-muted`, `--erp-border`, and `--color-canvas`. Printed invoices use the primary brand color.
 
 ---
 

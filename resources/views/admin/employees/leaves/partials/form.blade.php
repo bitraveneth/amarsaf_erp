@@ -76,24 +76,18 @@
                         </svg>
                     </div>
                     @php
-                        $currentType = strtolower(old('type', $leave->type ?? 'annual'));
-                        $typeColors = [
-                            'annual' => 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-400',
-                            'sick' => 'bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-400',
-                            'casual' => 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
-                            'unpaid' => 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400',
-                            'other' => 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400',
-                        ];
-                        $typeColor = $typeColors[$currentType] ?? 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400';
+                        $leaveTypeOptions = \App\Models\HrOrgOption::names(\App\Models\HrOrgOption::LEAVE_TYPE);
+                        $currentType = old('type', $leave->type ?? ($leaveTypeOptions[0] ?? ''));
+                        if ($currentType && ! in_array($currentType, $leaveTypeOptions, true)) {
+                            array_unshift($leaveTypeOptions, $currentType);
+                        }
                     @endphp
                     <select id="type" 
                             name="type"
                             class="w-full rounded-xl border border-gray-200 bg-white/50 pl-10 pr-10 py-3 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800/50 dark:text-white appearance-none transition-all">
-                        <option value="annual" {{ $currentType === 'annual' ? 'selected' : '' }}>Annual Leave</option>
-                        <option value="sick" {{ $currentType === 'sick' ? 'selected' : '' }}>Sick Leave</option>
-                        <option value="casual" {{ $currentType === 'casual' ? 'selected' : '' }}>Casual Leave</option>
-                        <option value="unpaid" {{ $currentType === 'unpaid' ? 'selected' : '' }}>Unpaid Leave</option>
-                        <option value="other" {{ $currentType === 'other' ? 'selected' : '' }}>Other</option>
+                        @foreach($leaveTypeOptions as $leaveType)
+                            <option value="{{ $leaveType }}" @selected($currentType === $leaveType)>{{ $leaveType }}</option>
+                        @endforeach
                     </select>
                     <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
                         <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -101,11 +95,8 @@
                         </svg>
                     </div>
                 </div>
-                <div id="type-preview" class="mt-1 hidden">
-                    <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium {{ $typeColor }}">
-                        {{ ucfirst($currentType) }} Leave
-                    </span>
-                </div>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Types come from <a href="{{ route('admin.hr-master.index') }}" class="font-medium text-brand-600 hover:underline">HR master</a>.</p>
+                <div id="type-preview" class="mt-1 hidden"></div>
                 @error('type')
                     <p class="text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
                 @enderror
@@ -225,7 +216,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const value = selectedOption.value;
         let colorClass = '';
         
-        switch(value) {
+        switch(value.toLowerCase()) {
             case 'annual':
                 colorClass = 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-400';
                 break;

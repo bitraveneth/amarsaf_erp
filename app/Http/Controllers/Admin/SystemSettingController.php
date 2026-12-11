@@ -35,6 +35,9 @@ class SystemSettingController extends Controller
                 'text_color_light' => SystemSettings::sanitizeHexColor(SystemSettings::get('text_color_light')) ?? SystemSettings::defaultTextColorLight(),
                 'text_color_dark' => SystemSettings::sanitizeHexColor(SystemSettings::get('text_color_dark')) ?? SystemSettings::defaultTextColorDark(),
                 'default_theme_mode' => SystemSettings::defaultThemeMode(),
+                ...collect(SystemSettings::appearanceDefaults())
+                    ->mapWithKeys(fn ($default, $key) => [$key => SystemSettings::appearanceColor($key)])
+                    ->all(),
                 'smtp_host' => SystemSettings::get('smtp_host', config('mail.mailers.smtp.host')),
                 'smtp_port' => SystemSettings::get('smtp_port', config('mail.mailers.smtp.port')),
                 'smtp_encryption' => SystemSettings::get('smtp_encryption', config('mail.mailers.smtp.encryption')),
@@ -62,6 +65,7 @@ class SystemSettingController extends Controller
                 'secondary' => SystemSettings::defaultBrandSecondary(),
                 'textLight' => SystemSettings::defaultTextColorLight(),
                 'textDark' => SystemSettings::defaultTextColorDark(),
+                ...SystemSettings::appearanceDefaults(),
             ],
             'backups' => $backupManager->list(),
             'backupSchedule' => DatabaseBackupManager::scheduleSummary(),
@@ -89,6 +93,9 @@ class SystemSettingController extends Controller
             'brand_secondary_color' => ['required', 'regex:/^#?[0-9a-fA-F]{6}$/'],
             'text_color_light' => ['required', 'regex:/^#?[0-9a-fA-F]{6}$/'],
             'text_color_dark' => ['required', 'regex:/^#?[0-9a-fA-F]{6}$/'],
+            ...collect(SystemSettings::appearanceDefaults())
+                ->mapWithKeys(fn ($default, $key) => [$key => ['required', 'regex:/^#?[0-9a-fA-F]{6}$/']])
+                ->all(),
             'default_theme_mode' => 'required|in:dark,light,system',
             'smtp_host' => 'nullable|string|max:255',
             'smtp_port' => 'nullable|integer|min:1|max:65535',
@@ -132,6 +139,7 @@ class SystemSettingController extends Controller
             'text_color_light',
             'text_color_dark',
             'default_theme_mode',
+            ...array_keys(SystemSettings::appearanceDefaults()),
             'smtp_host',
             'smtp_port',
             'smtp_encryption',
@@ -149,7 +157,10 @@ class SystemSettingController extends Controller
             $settings[$key] = is_string($value) ? trim($value) : $value;
         }
 
-        foreach (['brand_primary_color', 'brand_secondary_color', 'text_color_light', 'text_color_dark'] as $colorKey) {
+        foreach (array_merge(
+            ['brand_primary_color', 'brand_secondary_color', 'text_color_light', 'text_color_dark'],
+            array_keys(SystemSettings::appearanceDefaults())
+        ) as $colorKey) {
             $settings[$colorKey] = SystemSettings::sanitizeHexColor($settings[$colorKey] ?? null);
         }
 

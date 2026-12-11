@@ -38,7 +38,7 @@
                 return $delivery->order && $delivery->order->status === 'picked';
             })->count();
             $readyToPrint = $deliveries->filter(function($delivery) {
-                return in_array($delivery->status, ['scheduled', 'in_transit']);
+                return \App\Models\LogisticsMasterOption::matches($delivery->status, ['waiting', 'on_road']);
             })->count();
         @endphp
 
@@ -256,7 +256,7 @@
                                             </form>
                                         @endif
                                         
-                                        @if(in_array($delivery->status, ['scheduled', 'in_transit']))
+                                        @if(\App\Models\LogisticsMasterOption::matches($delivery->status, ['waiting', 'on_road']))
                                             <button onclick="window.print()" 
                                                     class="erp-btn-action">
                                                 <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

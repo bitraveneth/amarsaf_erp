@@ -31,7 +31,7 @@ class PermissionsSeeder extends Seeder
             ],
             [
                 'name'  => 'control.agents',
-                'label' => 'Manage agents, pricing & commissions',
+                'label' => 'Manage agents, agent master, and KYC',
                 'group' => 'Masters & Control',
                 'roles' => ['sales_officer', 'delivery_coordinator', 'accounts_officer'],
             ],
@@ -43,13 +43,13 @@ class PermissionsSeeder extends Seeder
             ],
             [
                 'name'  => 'control.warehouses',
-                'label' => 'Manage warehouses, locations & fleet',
+                'label' => 'Manage warehouses, logistics, and deliveries',
                 'group' => 'Masters & Control',
                 'roles' => ['warehouse_officer', 'delivery_coordinator'],
             ],
             [
                 'name'  => 'control.employees',
-                'label' => 'Manage employees, contracts & HR data',
+                'label' => 'Manage employees, HR master, and leave',
                 'group' => 'Masters & Control',
                 'roles' => ['admin'],
             ],
@@ -67,13 +67,13 @@ class PermissionsSeeder extends Seeder
             ],
             [
                 'name'  => 'sales.manage',
-                'label' => 'Manage sales orders and returns',
+                'label' => 'Manage sales orders, clients, and CRM',
                 'group' => 'Sales & Returns',
                 'roles' => ['sales_officer', 'delivery_coordinator', 'warehouse_officer', 'accounts_officer'],
             ],
             [
                 'name'  => 'accounting.manage',
-                'label' => 'Manage finance, bills, expenses & accounts',
+                'label' => 'Manage invoices, salary, bills, and the ledger',
                 'group' => 'Accounting & Finance',
                 'roles' => ['accounts_officer', 'purchase_executive'],
             ],

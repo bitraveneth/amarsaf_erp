@@ -42,7 +42,7 @@
         @endif
 
         <form action="{{ route('admin.salary-distributions.update', $distribution) }}" method="POST" 
-              class="space-y-6" enctype="multipart/form-data" id="salary-distribution-form">
+              class="space-y-6" enctype="multipart/form-data" id="salary-distribution-form" data-contract-url="{{ route('admin.salary-distributions.contract-amounts') }}" data-autofill="0">
             @csrf
             @method('PATCH')
             @include('admin.finance.salary_distributions.partials.form', ['distribution' => $distribution])

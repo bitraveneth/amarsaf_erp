@@ -35,7 +35,7 @@
                     </div>
                     <div>
                         <h3 class="text-lg font-medium text-gray-900 dark:text-white">Add New Route</h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">Create a delivery route with zone, schedule, and vehicle assignment</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">Create a delivery route with a district, an area, and an optional truck</p>
                     </div>
                 </div>
             </div>
@@ -69,30 +69,40 @@
                         @enderror
                     </div>
 
-                    <!-- Zone / Area -->
-                    <div>
-                        <label for="zone" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Zone / Area
-                        </label>
-                        <div class="relative">
-                            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                                <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                                          d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                                          d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                </svg>
+                    <div class="sm:col-span-2 lg:col-span-2" x-data="{
+                        district: @js(old('zone', '')),
+                        area: @js(old('area', '')),
+                        areas: @js($areas),
+                    }">
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label for="zone" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">District</label>
+                                <select id="zone" name="zone" x-model="district" @change="area = ''"
+                                        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                                    <option value="">Select district</option>
+                                    @foreach($districts as $district)
+                                        <option value="{{ $district }}">{{ $district }}</option>
+                                    @endforeach
+                                </select>
+                                @error('zone')
+                                    <p class="mt-1 text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
+                                @enderror
                             </div>
-                            <input type="text" 
-                                   id="zone" 
-                                   name="zone" 
-                                   value="{{ old('zone') }}"
-                                   placeholder="e.g. Dhaka North"
-                                   class="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 py-2.5 text-sm text-gray-900 placeholder-gray-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-400">
+                            <div>
+                                <label for="area" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Area</label>
+                                <select id="area" name="area" x-model="area"
+                                        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                                    <option value="">Select area</option>
+                                    <template x-for="row in areas.filter(row => row.district === district)" :key="row.district + '-' + row.name">
+                                        <option :value="row.name" x-text="row.name"></option>
+                                    </template>
+                                </select>
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Only areas under the selected district. Add names in Logistics master.</p>
+                                @error('area')
+                                    <p class="mt-1 text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
+                                @enderror
+                            </div>
                         </div>
-                        @error('zone')
-                            <p class="mt-1 text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
-                        @enderror
                     </div>
 
                     <!-- Day Pattern -->
@@ -143,6 +153,7 @@
                                 @endforeach
                             </select>
                         </div>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Optional. Any truck can run this route. A delivery that leaves the truck blank uses this one.</p>
                         @error('vehicle_id')
                             <p class="mt-1 text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
                         @enderror
@@ -213,7 +224,7 @@
                         <thead class="bg-gray-50 dark:bg-gray-800/50">
                             <tr>
                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Route</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Zone</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">District / area</th>
                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Schedule</th>
                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Vehicle</th>
                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">Driver</th>
@@ -248,7 +259,7 @@
                                                 <svg class="h-3.5 w-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
                                                 </svg>
-                                                <span class="text-sm text-gray-700 dark:text-gray-300">{{ $route->zone }}</span>
+                                                <span class="text-sm text-gray-700 dark:text-gray-300">{{ $route->zone }}@if($route->area) · {{ $route->area }}@endif</span>
                                             </div>
                                         @else
                                             <span class="text-sm text-gray-500 dark:text-gray-400">—</span>

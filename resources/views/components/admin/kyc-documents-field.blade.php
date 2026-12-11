@@ -19,7 +19,7 @@
                 Upload compliance documents by type. Max {{ $maxSizeLabel }} per file (PDF, JPG, PNG).
             </p>
         </div>
-        <a href="{{ route('admin.kyc-document-types.index') }}"
+        <a href="{{ route('admin.agent-master.index') }}#kyc"
            class="inline-flex shrink-0 items-center text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
             Manage document types
         </a>

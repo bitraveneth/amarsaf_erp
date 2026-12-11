@@ -3,6 +3,7 @@
 namespace App\Support\Documents;
 
 use App\Helpers\SystemSettings;
+use App\Models\BillOfMaterial;
 use App\Models\Delivery;
 use App\Models\GoodsReceipt;
 use App\Models\Invoice;
@@ -201,7 +202,7 @@ class DocumentDataFactory
 
     protected static function invoice(Invoice $invoice): array
     {
-        $relations = ['order.agent', 'items.product', 'receipts', 'creditNotes'];
+        $relations = ['order.agent', 'order.client', 'items.product', 'receipts', 'creditNotes'];
         $advancesTotal = 0.0;
 
         if (Schema::hasTable('agent_advance_applications')) {
@@ -222,13 +223,16 @@ class DocumentDataFactory
         $outstanding = max(0, $cashTotal - $creditsTotal - $receiptsTotal - $advancesTotal);
 
         $agent = $invoice->order?->agent;
+        $client = $invoice->order?->client;
         $order = $invoice->order;
-        $agentLines = array_values(array_filter([
-            $agent?->phone,
-            $agent?->email,
-            $agent?->area,
-            $agent?->zone,
-        ]));
+        $billLines = $client
+            ? array_values(array_filter([$client->phone, $client->email, $client->addressLine()]))
+            : array_values(array_filter([
+                $agent?->phone,
+                $agent?->email,
+                $agent?->area,
+                $agent?->zone,
+            ]));
 
         $payload = self::base(
             __('documents.types.invoice'),
@@ -239,14 +243,14 @@ class DocumentDataFactory
 
         $payload['parties'] = [[
             'label' => __('documents.labels.bill_to'),
-            'name' => $agent?->name ?? '—',
-            'lines' => $agentLines,
+            'name' => $order?->buyerName() ?? '—',
+            'lines' => $billLines,
         ]];
 
         if ($order && ($order->delivery_address || $order->delivery_contact_name)) {
             $payload['parties'][] = [
                 'label' => __('documents.labels.ship_to'),
-                'name' => $order->delivery_contact_name ?: ($agent?->name ?? '—'),
+                'name' => $order->delivery_contact_name ?: ($order->buyerName() ?? '—'),
                 'lines' => array_values(array_filter([
                     $order->delivery_contact_phone,
                     $order->delivery_address,
@@ -418,9 +422,9 @@ class DocumentDataFactory
             'issued' => optional($invoice->issued_at)->format('j F, Y') ?: '—',
             'due' => optional($invoice->due_at)->format('j F, Y') ?: '—',
             'bill_to' => [
-                'name' => $agent->name ?? ($order->delivery_contact_name ?? '—'),
-                'phone' => $order->delivery_contact_phone ?? ($agent->phone ?? null),
-                'email' => $agent->email ?? null,
+                'name' => $order?->buyerName() ?? ($order->delivery_contact_name ?? '—'),
+                'phone' => $order->delivery_contact_phone ?? ($order?->client?->phone ?? $agent->phone ?? null),
+                'email' => $order?->client?->email ?? $agent->email ?? null,
                 'address' => $address !== '' ? $address : null,
             ],
             'contact' => $contact,
@@ -514,10 +518,10 @@ class DocumentDataFactory
 
     protected static function salesOrder(Order $order): array
     {
-        $order->load(['agent', 'items.product']);
+        $order->load(['agent', 'client', 'items.product.taxClass']);
 
         $currency = config('app.currency', 'BDT');
-        $isReturn = ($order->order_type ?? null) === 'return';
+        $isReturn = $order->isReturnOrder();
 
         $payload = self::base(
             $isReturn ? __('documents.types.return_order') : __('documents.types.sales_order'),
@@ -538,8 +542,8 @@ class DocumentDataFactory
         $payload['parties'] = [
             [
                 'label' => __('documents.labels.customer'),
-                'name' => $agent?->name ?? '—',
-                'phone' => $agent?->phone,
+                'name' => $order->buyerName(),
+                'phone' => $order->client?->phone ?? $agent?->phone,
                 'email' => $agent?->email,
                 'address' => $order->delivery_address ?: $agent?->area,
                 'lines' => [],
@@ -568,11 +572,14 @@ class DocumentDataFactory
         ];
         $payload['aligns'] = ['center', 'center', 'center', 'center', 'center'];
 
-        $subtotal = 0.0;
+        $quoteLines = [];
 
         foreach ($order->items as $index => $item) {
             $lineTotal = (float) $item->quantity * (float) $item->unit_price;
-            $subtotal += $lineTotal;
+            $quoteLines[] = [
+                'gross' => $lineTotal,
+                'rate' => (float) ($item->product?->taxClass?->rate ?? 0),
+            ];
 
             $payload['rows'][] = [
                 (string) ($index + 1),
@@ -583,19 +590,23 @@ class DocumentDataFactory
             ];
         }
 
-        $orderTotal = (float) $order->total;
+        $quote = \App\Support\Sales\OrderTotals::calculate(
+            $quoteLines,
+            (float) ($order->discount_amount ?? 0),
+            (float) ($order->shipping_amount ?? 0)
+        );
         $payload['totals'] = [
-            [__('documents.invoice_sheet.subtotal'), self::invoiceAmount($subtotal)],
-            [__('documents.invoice_sheet.discount'), self::invoiceAmount(max(0, $subtotal - $orderTotal))],
-            [__('documents.invoice_sheet.vat'), self::invoiceAmount(0)],
-            [__('documents.invoice_sheet.shipping'), self::invoiceAmount(0)],
+            [__('documents.invoice_sheet.subtotal'), self::invoiceAmount($quote['subtotal'])],
+            [__('documents.invoice_sheet.discount'), self::invoiceAmount($quote['discount'])],
+            [__('documents.invoice_sheet.vat'), self::invoiceAmount($quote['vat'])],
+            [__('documents.invoice_sheet.shipping'), self::invoiceAmount($quote['shipping'])],
         ];
 
         if ((float) $order->commission_total > 0) {
             $payload['totals'][] = [__('documents.totals.commission'), self::invoiceAmount((float) $order->commission_total)];
         }
 
-        $payload['totals'][] = [__('documents.invoice_sheet.total'), trim($currency.' '.self::invoiceAmount($orderTotal))];
+        $payload['totals'][] = [__('documents.invoice_sheet.total'), trim($currency.' '.self::invoiceAmount($quote['total']))];
 
         $payload['notes'] = $order->notes;
         $payload['signatures'] = [
@@ -609,7 +620,7 @@ class DocumentDataFactory
 
     protected static function pickingList(Order $order): array
     {
-        $order->load(['agent', 'items.product']);
+        $order->load(['agent', 'client', 'items.product']);
         $lines = PickingListBuilder::linesForOrder($order);
 
         $payload = self::base(
@@ -620,9 +631,9 @@ class DocumentDataFactory
 
         $payload['parties'] = [[
             'label' => __('documents.labels.customer'),
-            'name' => $order->agent->name ?? '—',
+            'name' => $order->buyerName(),
             'lines' => array_values(array_filter([
-                $order->agent->phone ?? null,
+                $order->client?->phone ?? $order->agent?->phone,
                 $order->agent_reference ? __('documents.labels.customer_po', ['ref' => $order->agent_reference]) : null,
             ])),
         ]];
@@ -1008,34 +1019,54 @@ class DocumentDataFactory
             [__('documents.labels.supervisor'), $run->supervisor->name ?? '—'],
         ];
 
-        $materialRows = $run->materialIssues
-            ->flatMap(fn ($issue) => $issue->items)
-            ->values();
+        $currency = config('app.currency', 'BDT');
+        $money = static fn (float $amount): string => trim($currency.' '.number_format($amount, 2));
 
-        if ($materialRows->isNotEmpty()) {
-            $payload['columns'] = [
-                '#',
-                __('documents.columns.material'),
-                __('documents.columns.qty'),
+        $bom = $run->product_id
+            ? BillOfMaterial::activeForProduct((int) $run->product_id)?->load('items.component')
+            : null;
+
+        $payload['columns'] = [
+            '#',
+            __('documents.columns.material'),
+            __('documents.columns.sku'),
+            __('documents.columns.qty_per_unit'),
+            __('documents.columns.unit_cost_wac'),
+            __('documents.columns.line_cost'),
+        ];
+        $payload['aligns'] = ['center', 'left', 'left', 'right', 'right', 'right'];
+
+        foreach ($bom?->items ?? [] as $index => $item) {
+            $lineCost = $item->unit_cost !== null
+                ? (float) $item->unit_cost * (float) $item->quantity
+                : null;
+            $qtyLabel = rtrim(rtrim(number_format((float) $item->quantity, 4), '0'), '.');
+
+            $payload['rows'][] = [
+                (string) ($index + 1),
+                $item->component->name ?? '—',
+                $item->component->sku ?? '—',
+                trim($qtyLabel.' '.($item->unit ?? '')),
+                $item->unit_cost !== null ? $money((float) $item->unit_cost) : '—',
+                $lineCost !== null ? $money($lineCost) : '—',
             ];
-            $payload['aligns'] = ['center', 'left', 'right'];
-
-            foreach ($materialRows as $index => $item) {
-                $payload['rows'][] = [
-                    (string) ($index + 1),
-                    $item->component->name ?? '—',
-                    number_format((float) $item->quantity, 2),
-                ];
-            }
         }
 
         $payload['notes'] = $run->notes;
 
-        if ((float) $run->material_total_cost > 0) {
-            $currency = config('app.currency', 'BDT');
-            $payload['totals'] = [
-                [__('documents.totals.material_cost'), number_format((float) $run->material_total_cost, 2).' '.$currency],
-            ];
+        $unitCost = $run->material_unit_cost !== null
+            ? (float) $run->material_unit_cost
+            : $bom?->computedMaterialUnitCost();
+        $runCost = $run->material_total_cost !== null
+            ? (float) $run->material_total_cost
+            : ($unitCost !== null ? round($unitCost * (float) $run->quantity, 2) : null);
+
+        if ($unitCost !== null || $runCost !== null) {
+            $payload['totals'] = array_values(array_filter([
+                $unitCost !== null ? [__('documents.totals.material_cost_unit'), $money($unitCost)] : null,
+                $runCost !== null ? [__('documents.totals.material_cost_run'), $money($runCost)] : null,
+                $runCost !== null ? [__('documents.invoice_sheet.total'), $money($runCost)] : null,
+            ]));
         }
 
         $payload['signatures'] = [

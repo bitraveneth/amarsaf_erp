@@ -16,73 +16,17 @@
         </x-slot:actions>
     </x-admin.page-header>
 
+    <x-dashboard.snapshot-kpis
+        :show-header="false"
+        :cards="[
+            ['label' => 'Deliveries', 'numeric' => number_format($deliveryStats['total']), 'caption' => 'All scheduled trips', 'tone' => 'brand', 'icon' => 'delivery'],
+            ['label' => 'Waiting', 'numeric' => number_format($deliveryStats['waiting']), 'caption' => 'Not on the road yet', 'tone' => 'amber', 'icon' => 'alert'],
+            ['label' => 'On the road', 'numeric' => number_format($deliveryStats['transit']), 'caption' => 'In transit', 'tone' => 'blue', 'valueTone' => $deliveryStats['transit'] > 0 ? 'brand' : 'neutral', 'icon' => 'delivery'],
+            ['label' => 'Delivered', 'numeric' => number_format($deliveryStats['delivered']), 'caption' => 'Proof of delivery recorded', 'tone' => 'success', 'icon' => 'orders'],
+        ]"
+    />
+
     @if($deliveries->isNotEmpty())
-        <!-- Summary Stats -->
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div class="rounded-xl bg-white p-5 border border-gray-200 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Total Deliveries</p>
-                        <p class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{{ $deliveries->total() ?? $deliveries->count() }}</p>
-                    </div>
-                    <div class="rounded-lg bg-brand-50 p-2.5 dark:bg-brand-500/10">
-                        <svg class="h-5 w-5 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
-                        </svg>
-                    </div>
-                </div>
-            </div>
-
-            <div class="rounded-xl bg-white p-5 border border-gray-200 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">In Transit</p>
-                        <p class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">
-                            {{ $deliveries->where('status', 'in_transit')->count() }}
-                        </p>
-                    </div>
-                    <div class="rounded-lg bg-blue-light-50 p-2.5 dark:bg-blue-light-500/10">
-                        <svg class="h-5 w-5 text-blue-light-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4-4m-4 4l4 4"/>
-                        </svg>
-                    </div>
-                </div>
-            </div>
-
-            <div class="rounded-xl bg-white p-5 border border-gray-200 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Delivered</p>
-                        <p class="mt-2 text-2xl font-semibold text-success-600 dark:text-success-400">
-                            {{ $deliveries->where('status', 'delivered')->count() }}
-                        </p>
-                    </div>
-                    <div class="rounded-lg bg-success-50 p-2.5 dark:bg-success-500/10">
-                        <svg class="h-5 w-5 text-success-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                    </div>
-                </div>
-            </div>
-
-            <div class="rounded-xl bg-white p-5 border border-gray-200 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">POD Uploaded</p>
-                        <p class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">
-                            {{ $deliveries->whereNotNull('pod_photo')->count() }}
-                        </p>
-                    </div>
-                    <div class="rounded-lg bg-orange-50 p-2.5 dark:bg-orange-500/10">
-                        <svg class="h-5 w-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
-                        </svg>
-                    </div>
-                </div>
-            </div>
-        </div>
-
         <!-- Deliveries Table -->
         <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
             <div class="border-b border-gray-100 px-6 py-4 dark:border-gray-800">
@@ -227,11 +171,7 @@
                                         <div class="relative">
                                             <select name="status"
                                                     class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                                                @foreach(['scheduled', 'in_transit', 'delivered', 'exception'] as $state)
-                                                    <option value="{{ $state }}" {{ $delivery->status === $state ? 'selected' : '' }}>
-                                                        {{ ucfirst(str_replace('_', ' ', $state)) }}
-                                                    </option>
-                                                @endforeach
+                                                @include('admin.logistics.partials.status-options', ['selected' => $delivery->status])
                                             </select>
                                         </div>
                                         <button type="submit" 

@@ -226,7 +226,7 @@
                                         @if($receipt->invoice)
                                             <span class="erp-table-link">{{ $receipt->invoice->number }}</span>
                                             @if($receipt->invoice->order?->agent)
-                                                <p class="erp-caption">{{ $receipt->invoice->order->agent->name }}</p>
+                                                <p class="erp-caption">{{ $receipt->invoice->order?->buyerName() ?? '—' }}</p>
                                             @endif
                                         @else
                                             <span class="erp-caption">—</span>

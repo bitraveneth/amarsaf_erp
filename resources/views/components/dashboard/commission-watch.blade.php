@@ -5,6 +5,29 @@
 @php
     $belowTarget = $commission['below_target'] ?? [];
     $pendingSettlements = (int) ($commission['pending_settlements'] ?? 0);
+    $pendingCommissionTotal = (float) ($commission['pending_commission_total'] ?? 0);
+
+    $settlementCards = [
+        [
+            'label' => 'Pending settlements',
+            'numeric' => number_format($pendingSettlements),
+            'caption' => 'Open or approved payouts waiting for payment',
+            'href' => route('admin.settlements.index'),
+            'tone' => $pendingSettlements > 0 ? 'orange' : 'success',
+            'icon' => 'bills',
+            'valueTone' => $pendingSettlements > 0 ? 'warning' : 'neutral',
+        ],
+        [
+            'label' => 'Commission to pay',
+            'numeric' => number_format($pendingCommissionTotal, 0),
+            'currency' => true,
+            'caption' => 'Total still waiting to be paid',
+            'href' => route('admin.settlements.index'),
+            'tone' => $pendingCommissionTotal > 0 ? 'purple' : 'success',
+            'icon' => 'revenue',
+            'valueTone' => $pendingCommissionTotal > 0 ? 'brand' : 'neutral',
+        ],
+    ];
 @endphp
 
 <section {{ $attributes->merge(['class' => 'dash-insights-section']) }}>
@@ -42,19 +65,19 @@
                             </li>
                         @endforeach
                     </ul>
+                @elseif((int) ($commission['agent_target_count'] ?? 0) === 0)
+                    <p class="text-sm text-gray-500 dark:text-gray-400">No agent sales targets are set for this month.</p>
+                    <a href="{{ route('admin.sales-targets.index') }}" class="mt-3 inline-flex text-xs font-medium text-brand-600 dark:text-brand-300">Set sales targets</a>
                 @else
                     <p class="text-sm text-gray-500 dark:text-gray-400">All targeted agents are at or above 50% this month.</p>
                 @endif
             </div>
         </div>
 
-        <a href="{{ route('admin.settlements.index') }}" class="dash-performance-widget h-full transition hover:border-brand-200 dark:hover:border-brand-500/30">
-            <div class="dash-performance-widget-body flex flex-col justify-center gap-3 text-center">
-                <span class="text-4xl font-bold tabular-nums text-gray-900 dark:text-white">{{ number_format($pendingSettlements) }}</span>
-                <span class="text-sm font-semibold text-gray-900 dark:text-white">Pending commission settlements</span>
-                <span class="text-xs text-gray-500 dark:text-gray-400">Open or approved payouts waiting for payment</span>
-                <span class="text-xs font-medium text-brand-600 dark:text-brand-300">Review settlements →</span>
-            </div>
-        </a>
+        <div class="grid grid-cols-1 content-start gap-4">
+            @foreach($settlementCards as $card)
+                <x-dashboard.snapshot-kpis :cards="[$card]" :show-header="false" />
+            @endforeach
+        </div>
     </div>
 </section>

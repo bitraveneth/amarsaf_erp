@@ -1,11 +1,14 @@
 <?php
 
 use App\Http\Controllers\Admin\AgentController;
+use App\Http\Controllers\Admin\AgentMasterController;
 use App\Http\Controllers\Admin\BatchController;
 use App\Http\Controllers\Admin\DocumentController;
 use App\Http\Controllers\Admin\DeliveryController;
 use App\Http\Controllers\Admin\FinanceController;
 use App\Http\Controllers\Admin\DeliveryRouteController;
+use App\Http\Controllers\Admin\LogisticsMasterController;
+use App\Http\Controllers\Admin\ManufacturingMasterController;
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PackagingConversionController;
@@ -46,6 +49,9 @@ use App\Http\Controllers\Admin\VehicleScheduleController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Admin\EmployeeController;
+use App\Http\Controllers\Admin\HrMasterController;
+use App\Http\Controllers\Admin\SalesMasterController;
+use App\Http\Controllers\Admin\ContractTemplateController;
 use App\Http\Controllers\Admin\EmployeeContractController;
 use App\Http\Controllers\Admin\EmployeeAllowanceController;
 use App\Http\Controllers\Admin\EmployeeEquipmentController;
@@ -77,6 +83,9 @@ use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\SalesDashboardController;
+use App\Http\Controllers\Admin\CrmController;
+use App\Http\Controllers\Admin\ClientController;
+use App\Http\Controllers\Admin\CustomerComplaintController;
 use App\Http\Controllers\Admin\SalesTargetController;
 use App\Http\Controllers\Admin\ManufacturingDashboardController;
 use App\Http\Controllers\Admin\AccountingDashboardController;
@@ -148,6 +157,18 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         ->middleware('perm:sales.manage')
         ->name('sales.dashboard');
 
+    Route::get('crm-master', [SalesMasterController::class, 'index'])->middleware('perm:sales.manage')->name('crm-master.index');
+    Route::post('crm-master/options', [SalesMasterController::class, 'store'])->middleware('perm:sales.manage')->name('crm-master.store');
+    Route::patch('crm-master/options/{option}', [SalesMasterController::class, 'update'])->middleware('perm:sales.manage')->name('crm-master.update');
+    Route::delete('crm-master/options/{option}', [SalesMasterController::class, 'destroy'])->middleware('perm:sales.manage')->name('crm-master.destroy');
+    Route::get('crm', CrmController::class)
+        ->middleware('perm:sales.manage')
+        ->name('crm.index');
+    Route::get('complaints', [CustomerComplaintController::class, 'index'])->middleware('perm:sales.manage')->name('complaints.index');
+    Route::get('complaints/create', [CustomerComplaintController::class, 'create'])->middleware('perm:sales.manage')->name('complaints.create');
+    Route::post('complaints', [CustomerComplaintController::class, 'store'])->middleware('perm:sales.manage')->name('complaints.store');
+    Route::patch('complaints/{complaint}', [CustomerComplaintController::class, 'update'])->middleware('perm:sales.manage')->name('complaints.update');
+
     // Accounting dashboard
     Route::get('accounting-dashboard', AccountingDashboardController::class)
         ->middleware('perm:accounting.manage')
@@ -162,6 +183,12 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('manufacturing-dashboard', ManufacturingDashboardController::class)
         ->middleware('perm:manufacturing.manage')
         ->name('manufacturing.dashboard');
+
+    Route::get('manufacturing-master', [ManufacturingMasterController::class, 'index'])->middleware('perm:manufacturing.manage')->name('manufacturing-master.index');
+    Route::post('manufacturing-master/options', [ManufacturingMasterController::class, 'store'])->middleware('perm:manufacturing.manage')->name('manufacturing-master.store');
+    Route::patch('manufacturing-master/batch-code', [ManufacturingMasterController::class, 'updateBatchPattern'])->middleware('perm:manufacturing.manage')->name('manufacturing-master.batch-code');
+    Route::patch('manufacturing-master/options/{option}', [ManufacturingMasterController::class, 'update'])->middleware('perm:manufacturing.manage')->name('manufacturing-master.update');
+    Route::delete('manufacturing-master/options/{option}', [ManufacturingMasterController::class, 'destroy'])->middleware('perm:manufacturing.manage')->name('manufacturing-master.destroy');
 
     // Warehouse dashboard (Control → Warehouses)
     Route::get('warehouses-dashboard', WarehouseDashboardController::class)
@@ -269,6 +296,11 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::post('vehicles', [VehicleController::class, 'store'])->middleware('perm:control.warehouses')->name('vehicles.store');
     Route::get('vehicles/{vehicle}', [VehicleController::class, 'show'])->middleware('perm:control.warehouses')->name('vehicles.show');
 
+    Route::get('logistics-master', [LogisticsMasterController::class, 'index'])->middleware('perm:control.warehouses')->name('logistics-master.index');
+    Route::post('logistics-master/options', [LogisticsMasterController::class, 'store'])->middleware('perm:control.warehouses')->name('logistics-master.store');
+    Route::patch('logistics-master/options/{option}', [LogisticsMasterController::class, 'update'])->middleware('perm:control.warehouses')->name('logistics-master.update');
+    Route::delete('logistics-master/options/{option}', [LogisticsMasterController::class, 'destroy'])->middleware('perm:control.warehouses')->name('logistics-master.destroy');
+
     Route::get('logistics', [LogisticsDashboardController::class, 'index'])->middleware('perm:control.warehouses')->name('logistics.dashboard');
     Route::get('logistics/carriers', [LogisticsCarrierController::class, 'index'])->middleware('perm:control.warehouses')->name('logistics.carriers.index');
     Route::get('logistics/carriers/create', [LogisticsCarrierController::class, 'create'])->middleware('perm:control.warehouses')->name('logistics.carriers.create');
@@ -305,6 +337,15 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::post('logistics-bills/{logisticsBill}/pay', [LogisticsBillController::class, 'storePayment'])->middleware('perm:control.warehouses')->name('logistics-bills.pay');
     Route::delete('logistics-bills/{logisticsBill}', [LogisticsBillController::class, 'destroy'])->middleware('perm:control.warehouses')->name('logistics-bills.destroy');
 
+    Route::get('hr-master', [HrMasterController::class, 'index'])->middleware('perm:control.employees')->name('hr-master.index');
+    Route::post('hr-master/options', [HrMasterController::class, 'storeOption'])->middleware('perm:control.employees')->name('hr-master.options.store');
+    Route::patch('hr-master/options/{option}', [HrMasterController::class, 'updateOption'])->middleware('perm:control.employees')->name('hr-master.options.update');
+    Route::delete('hr-master/options/{option}', [HrMasterController::class, 'destroyOption'])->middleware('perm:control.employees')->name('hr-master.options.destroy');
+    Route::patch('hr-master/components/{component}', [HrMasterController::class, 'updateComponent'])->middleware('perm:control.employees')->name('hr-master.components.update');
+    Route::post('hr-master/splits', [HrMasterController::class, 'storeSplit'])->middleware('perm:control.employees')->name('hr-master.splits.store');
+    Route::post('hr-master/bonuses', [HrMasterController::class, 'storeBonus'])->middleware('perm:control.employees')->name('hr-master.bonuses.store');
+    Route::delete('hr-master/components/{component}', [HrMasterController::class, 'destroyComponent'])->middleware('perm:control.employees')->name('hr-master.components.destroy');
+
     Route::get('employees', [EmployeeController::class, 'index'])->middleware('perm:control.employees')->name('employees.index');
     Route::get('employees/create', [EmployeeController::class, 'create'])->middleware('perm:control.employees')->name('employees.create');
     Route::post('employees', [EmployeeController::class, 'store'])->middleware('perm:control.employees')->name('employees.store');
@@ -320,6 +361,14 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('contracts', [EmployeeContractController::class, 'all'])->middleware('perm:control.employees')->name('contracts.index');
     Route::get('contracts/create', [EmployeeContractController::class, 'createGlobal'])->middleware('perm:control.employees')->name('contracts.create');
     Route::post('contracts', [EmployeeContractController::class, 'storeGlobal'])->middleware('perm:control.employees')->name('contracts.store');
+    Route::get('contract-templates', [ContractTemplateController::class, 'index'])->middleware('perm:control.employees')->name('contract-templates.index');
+    Route::get('contract-templates/create', [ContractTemplateController::class, 'create'])->middleware('perm:control.employees')->name('contract-templates.create');
+    Route::post('contract-templates', [ContractTemplateController::class, 'store'])->middleware('perm:control.employees')->name('contract-templates.store');
+    Route::get('contract-templates/{contractTemplate}/edit', [ContractTemplateController::class, 'edit'])->middleware('perm:control.employees')->name('contract-templates.edit');
+    Route::patch('contract-templates/{contractTemplate}', [ContractTemplateController::class, 'update'])->middleware('perm:control.employees')->name('contract-templates.update');
+    Route::delete('contract-templates/{contractTemplate}', [ContractTemplateController::class, 'destroy'])->middleware('perm:control.employees')->name('contract-templates.destroy');
+
+    Route::get('contracts/{contract}/paper', [EmployeeContractController::class, 'paper'])->middleware('perm:control.employees')->name('contracts.paper');
     Route::get('contracts/{contract}', [EmployeeContractController::class, 'show'])->middleware('perm:control.employees')->name('contracts.show');
     Route::get('employees/{employee}/contracts', [EmployeeContractController::class, 'index'])->middleware('perm:control.employees')->name('employees.contracts.index');
     Route::get('employees/{employee}/contracts/create', [EmployeeContractController::class, 'create'])->middleware('perm:control.employees')->name('employees.contracts.create');
@@ -392,7 +441,18 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('employees/{employee}/badges/grant', [BadgeController::class, 'grantForm'])->middleware('perm:control.employees')->name('employees.badges.grant-form');
     Route::post('employees/{employee}/badges/grant', [BadgeController::class, 'grant'])->middleware('perm:control.employees')->name('employees.badges.grant');
 
+    Route::get('agent-master', [AgentMasterController::class, 'index'])->middleware('perm:control.agents')->name('agent-master.index');
+    Route::post('agent-master/options', [AgentMasterController::class, 'store'])->middleware('perm:control.agents')->name('agent-master.store');
+    Route::patch('agent-master/options/{option}', [AgentMasterController::class, 'update'])->middleware('perm:control.agents')->name('agent-master.update');
+    Route::delete('agent-master/options/{option}', [AgentMasterController::class, 'destroy'])->middleware('perm:control.agents')->name('agent-master.destroy');
+
     Route::get('agents', [AgentController::class, 'index'])->middleware('perm:control.agents')->name('agents.index');
+    Route::get('clients', [ClientController::class, 'index'])->middleware('perm:sales.manage')->name('clients.index');
+    Route::get('clients/create', [ClientController::class, 'create'])->middleware('perm:sales.manage')->name('clients.create');
+    Route::post('clients', [ClientController::class, 'store'])->middleware('perm:sales.manage')->name('clients.store');
+    Route::get('clients/{client}/edit', [ClientController::class, 'edit'])->middleware('perm:sales.manage')->name('clients.edit');
+    Route::patch('clients/{client}', [ClientController::class, 'update'])->middleware('perm:sales.manage')->name('clients.update');
+    Route::get('clients/{client}', [ClientController::class, 'show'])->middleware('perm:sales.manage')->name('clients.show');
     Route::get('agents/create', [AgentController::class, 'create'])->middleware('perm:control.agents')->name('agents.create');
     Route::post('agents', [AgentController::class, 'store'])->middleware('perm:control.agents')->name('agents.store');
     Route::get('agents/{agent}', [AgentController::class, 'show'])->middleware('perm:control.agents')->name('agents.show');
@@ -582,6 +642,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('reports/payroll', fn (\Illuminate\Http\Request $request) => redirect()->route('admin.reports.payroll', $request->query(), 301));
     Route::get('salary-distributions', [SalaryDistributionController::class, 'index'])->middleware('perm:accounting.manage')->name('salary-distributions.index');
     Route::get('salary-distributions/create', [SalaryDistributionController::class, 'create'])->middleware('perm:accounting.manage')->name('salary-distributions.create');
+    Route::get('salary-distributions/contract-amounts', [SalaryDistributionController::class, 'contractAmounts'])->middleware('perm:accounting.manage')->name('salary-distributions.contract-amounts');
     Route::post('salary-distributions', [SalaryDistributionController::class, 'store'])->middleware('perm:accounting.manage')->name('salary-distributions.store');
     Route::get('salary-distributions/{salaryDistribution}/edit', [SalaryDistributionController::class, 'edit'])->middleware('perm:accounting.manage')->name('salary-distributions.edit');
     Route::patch('salary-distributions/{salaryDistribution}', [SalaryDistributionController::class, 'update'])->middleware('perm:accounting.manage')->name('salary-distributions.update');
@@ -667,6 +728,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::post('goods-receipts/{goodsReceipt}/approve-procurement', [GoodsReceiptController::class, 'approveProcurement'])->middleware('perm:purchase.grn.approve')->name('goods-receipts.approve-procurement');
     Route::post('goods-receipts/{goodsReceipt}/reverse', [GoodsReceiptController::class, 'reverse'])->middleware('perm:inventory.grn.create')->name('goods-receipts.reverse');
 
+    Route::get('batches/preview-code', [BatchController::class, 'previewCode'])->middleware('perm:manufacturing.manage')->name('batches.preview-code');
     Route::get('batches', [BatchController::class, 'index'])->middleware('perm:manufacturing.manage')->name('batches.index');
     Route::post('batches', [BatchController::class, 'store'])->middleware('perm:manufacturing.manage')->name('batches.store');
     Route::get('batches/{batch}', [BatchController::class, 'show'])->middleware('perm:manufacturing.manage')->name('batches.show');

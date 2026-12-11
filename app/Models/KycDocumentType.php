@@ -18,4 +18,17 @@ class KycDocumentType extends Model
     {
         return $query->orderBy('sort_order')->orderBy('name');
     }
+
+    public function usageCount(): int
+    {
+        $name = str_replace(['%', '_'], ['\\%', '\\_'], $this->name);
+
+        return Agent::query()
+            ->where(function ($query) use ($name) {
+                $query->where('kyc_documents', 'like', '%"type_id":'.$this->id.',%')
+                    ->orWhere('kyc_documents', 'like', '%"type_id":'.$this->id.'}%')
+                    ->orWhere('kyc_documents', 'like', '%"type_name":"'.$name.'"%');
+            })
+            ->count();
+    }
 }

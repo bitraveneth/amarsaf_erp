@@ -54,7 +54,7 @@
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                         </svg>
-                        <span>Order #{{ $invoice->order_id ?? '—' }} · {{ $invoice->order?->agent->name ?? 'Unassigned' }}</span>
+                        <span>Order #{{ $invoice->order_id ?? '—' }} · {{ $invoice->order?->buyerName() ?? 'Unassigned' }}</span>
                     </div>
                     <div class="mt-1 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                         <span>Issued {{ optional($invoice->issued_at)->format('d M Y') }}</span>
@@ -84,14 +84,16 @@
                 </svg>
                 Add credit
             </button>
-            <button type="button" 
-                    id="btn-open-receipt-modal"
-                    class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md hover:from-brand-600 hover:to-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 transition-all duration-200">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33" />
-                </svg>
-                Add Receipt
-            </button>
+            @if($invoice->outstanding > 0.01)
+                <button type="button"
+                        id="btn-open-receipt-modal"
+                        class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md hover:from-brand-600 hover:to-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 transition-all duration-200">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Mark as paid
+                </button>
+            @endif
         </div>
     </div>
 
@@ -368,7 +370,7 @@
     <div id="receipt-modal"
          class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/50 p-4 backdrop-blur-sm dark:bg-gray-900/80"
          style="display: none;"
-         @if(old('received_at') !== null && $errors->any())
+         @if((old('received_at') !== null && $errors->any()) || request()->boolean('pay'))
              data-open-on-load="1"
          @endif>
         <div class="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-gray-200 bg-white shadow-theme-xl dark:border-gray-700 dark:bg-gray-900">
@@ -380,9 +382,9 @@
                         </svg>
                     </div>
                     <div>
-                        <h3 class="text-lg font-medium text-gray-900 dark:text-white">Record Receipt</h3>
+                        <h3 class="text-lg font-medium text-gray-900 dark:text-white">Mark as paid</h3>
                         <p class="text-xs text-gray-500 dark:text-gray-400">
-                            Invoice {{ $invoice->number }} · Outstanding {{ $currencyCode }} {{ number_format(max(0, $outstanding), 2) }}
+                            {{ $invoice->number }} · Balance {{ $currencyCode }} {{ number_format(max(0, $invoice->outstanding), 2) }}. Choose the bank or cash account so the ledger records where the money went.
                         </p>
                     </div>
                 </div>
@@ -502,7 +504,7 @@
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                         </svg>
-                        Save Receipt
+                        Mark as paid
                     </button>
                 </div>
             </form>

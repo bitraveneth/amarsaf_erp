@@ -179,6 +179,7 @@ export function initProductionFormWidgets() {
         materialRequirements = {},
         warehouseStock = {},
         warehouseNames = {},
+        productUoms = {},
         bomCatalog = {},
         openBatchesByProduct = {},
         defaultWarehouseId = '',
@@ -191,6 +192,8 @@ export function initProductionFormWidgets() {
     const warehouseSelect = document.getElementById('warehouse_id');
     const materialsBody = document.getElementById('materials-required-body');
     const materialsSummary = document.getElementById('materials-required-summary');
+    const stockWarning = document.getElementById('material-stock-warning');
+    const recordButton = document.getElementById('record-production-run');
     const bomStatusBanner = document.getElementById('bom-status-banner');
     const useExistingBatch = document.getElementById('use_existing_batch');
     const batchModeInput = document.getElementById('batch_mode');
@@ -273,6 +276,8 @@ export function initProductionFormWidgets() {
         const warehouseId = warehouseSelect.value || defaultWarehouseId;
 
         const components = materialRequirements[productId] ?? null;
+        const stockLines = [];
+        let maxBuild = null;
         if (!materialsBody) return;
 
         materialsBody.innerHTML = '';
@@ -303,6 +308,7 @@ export function initProductionFormWidgets() {
             if (materialsSummary) {
                 materialsSummary.textContent = 'Select a product and quantity to see summary of required materials and services.';
             }
+            setStockGate([], null, productId);
             return;
         }
 
@@ -312,6 +318,14 @@ export function initProductionFormWidgets() {
             const shortage = Math.max(0, required - available);
             const warehouseName = warehouseNames[warehouseId] || 'Selected warehouse';
             const type = (comp.type || '').toString().toLowerCase();
+            const tracked = type === '' || type === 'raw' || type === 'finished' || type === 'inhouse';
+            if (tracked && shortage > 0) {
+                const perUnit = parseFloat(comp.quantity_per_unit) || 0;
+                const canBuild = perUnit > 0 ? Math.floor(available / perUnit) : 0;
+                maxBuild = maxBuild === null ? canBuild : Math.min(maxBuild, canBuild);
+                const uom = comp.uom ? ` ${comp.uom}` : '';
+                stockLines.push(`${warehouseName} has ${available.toFixed(2)}${uom} of ${comp.name || 'this material'}. This run needs ${required.toFixed(2)}${uom}.`);
+            }
 
             if (type === 'raw') {
                 const key = comp.sku || comp.name || 'Raw material';
@@ -374,6 +388,26 @@ export function initProductionFormWidgets() {
         } else if (materialsSummary) {
             materialsSummary.textContent = 'Select a product and quantity to see summary of required materials and services.';
         }
+
+        setStockGate(stockLines, maxBuild, productId);
+    }
+
+    function setStockGate(stockLines, maxBuild, productId) {
+        if (!stockWarning || !recordButton) return;
+
+        if (stockLines.length) {
+            const finishedUom = productUoms[String(productId)] || 'unit';
+            const limit = maxBuild ?? 0;
+            const finishedLabel = limit === 1 || finishedUom.endsWith('s') ? finishedUom : `${finishedUom}s`;
+            stockWarning.textContent = `${stockLines.join(' ')} You can plan up to ${limit.toLocaleString()} ${finishedLabel}.`;
+            stockWarning.classList.remove('hidden');
+            recordButton.disabled = true;
+            return;
+        }
+
+        stockWarning.textContent = '';
+        stockWarning.classList.add('hidden');
+        recordButton.disabled = false;
     }
 
     function refreshProductionWidgets() {

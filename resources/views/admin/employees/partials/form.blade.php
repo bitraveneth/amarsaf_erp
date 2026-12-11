@@ -35,6 +35,23 @@
                 @enderror
             </div>
 
+            @if(!empty($employee->employee_code))
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Employee ID</label>
+                    <p class="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 font-mono text-sm font-semibold text-gray-900 dark:border-gray-700 dark:bg-gray-800/80 dark:text-white">{{ $employee->employee_code }}</p>
+                </div>
+            @endif
+
+            <div class="space-y-2">
+                <label for="blood_group" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Blood group</label>
+                <select id="blood_group" name="blood_group" class="w-full rounded-xl border border-gray-200 bg-white/50 px-4 py-3 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800/50 dark:text-white">
+                    <option value="">Select blood group</option>
+                    @foreach(\App\Models\Employee::BLOOD_GROUPS as $group)
+                        <option value="{{ $group }}" @selected(old('blood_group', $employee->blood_group ?? '') === $group)>{{ $group }}</option>
+                    @endforeach
+                </select>
+            </div>
+
             <!-- Department -->
             <div class="space-y-2">
                 <label for="department" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -131,6 +148,10 @@
                     <p class="text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
                 @enderror
             </div>
+            <p class="text-xs text-gray-500 dark:text-gray-400 md:col-span-2 lg:col-span-3">
+                Missing a department, position, or zone?
+                <a href="{{ route('admin.hr-master.index') }}" class="font-medium text-brand-600 hover:underline">Add it in HR master</a>.
+            </p>
         </div>
     </div>
 

@@ -23,6 +23,7 @@
                 <x-admin.action-group>
                     <x-admin.action-edit :href="route('admin.employees.contracts.edit', [$employee, $contract])" />
                 </x-admin.action-group>
+                <a href="{{ route('admin.contracts.paper', $contract) }}" class="erp-order-btn erp-order-btn--primary">Contract paper</a>
                 <a href="{{ route('admin.employees.show', $employee) }}" class="erp-order-btn erp-order-btn--secondary">Employee profile</a>
             @endif
         </x-slot:actions>
@@ -43,12 +44,12 @@
                 </span>
             </div>
             <p class="erp-po-index-stat__value">{{ $currencyCode }} {{ number_format($mbBill, 0) }}</p>
-            <p class="erp-po-index-stat__hint">Monthly package (salary + TA + DA)</p>
+            <p class="erp-po-index-stat__hint">Monthly package (salary split + DA)</p>
         </div>
 
         <div class="erp-po-index-stat">
             <div class="erp-po-index-stat__head">
-                <span class="erp-po-index-stat__label">Base salary</span>
+                <span class="erp-po-index-stat__label">{{ $contract->gross_salary ? 'Basic salary' : 'Base salary' }}</span>
                 <span class="erp-po-index-stat__icon erp-po-index-stat__icon--brand">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33"/></svg>
                 </span>
@@ -98,24 +99,65 @@
                             </tr>
                         </thead>
                         <tbody>
+                            @if($contract->gross_salary)
+                                <tr>
+                                    <td>Gross monthly</td>
+                                    <td class="is-right font-medium">{{ $currencyCode }} {{ number_format($contract->gross_salary, 2) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Basic salary</td>
+                                    <td class="is-right font-medium">{{ $currencyCode }} {{ number_format($contract->salary_amount ?? 0, 2) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>House allowance</td>
+                                    <td class="is-right font-medium">{{ $currencyCode }} {{ number_format($contract->house_allowance ?? 0, 2) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Medical allowance</td>
+                                    <td class="is-right font-medium">{{ $currencyCode }} {{ number_format($contract->medical_allowance ?? 0, 2) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Conveyance</td>
+                                    <td class="is-right font-medium">{{ $currencyCode }} {{ number_format($contract->travel_allowance ?? 0, 2) }}</td>
+                                </tr>
+                                @foreach($contract->extra_splits ?? [] as $line)
+                                    <tr>
+                                        <td>{{ $line['name'] ?? 'Salary line' }}</td>
+                                        <td class="is-right font-medium">{{ $currencyCode }} {{ number_format($line['amount'] ?? 0, 2) }}</td>
+                                    </tr>
+                                @endforeach
+                            @else
+                                <tr>
+                                    <td>Base salary</td>
+                                    <td class="is-right font-medium">{{ $currencyCode }} {{ number_format($contract->salary_amount ?? 0, 2) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Travel allowance (TA)</td>
+                                    <td class="is-right font-medium">{{ $currencyCode }} {{ number_format($contract->travel_allowance ?? 0, 2) }}</td>
+                                </tr>
+                            @endif
                             <tr>
-                                <td>Base salary</td>
-                                <td class="is-right font-medium">{{ $currencyCode }} {{ number_format($contract->salary_amount ?? 0, 2) }}</td>
-                            </tr>
-                            <tr>
-                                <td>Travel allowance (TA)</td>
-                                <td class="is-right font-medium">{{ $currencyCode }} {{ number_format($contract->travel_allowance ?? 0, 2) }}</td>
-                            </tr>
-                            <tr>
-                                <td>Dearness allowance (DA)</td>
+                                <td>Daily allowance (DA)</td>
                                 <td class="is-right font-medium">{{ $currencyCode }} {{ number_format($contract->dearness_allowance ?? 0, 2) }}</td>
                             </tr>
                             <tr>
                                 <td class="font-semibold text-gray-900 dark:text-white">MB bill (monthly)</td>
                                 <td class="is-right font-bold text-gray-900 dark:text-white">{{ $currencyCode }} {{ number_format($mbBill, 2) }}</td>
                             </tr>
+                            @if($contract->festival_bonus)
+                                <tr>
+                                    <td>Festival bonus (year)</td>
+                                    <td class="is-right font-medium">{{ $currencyCode }} {{ number_format($contract->festival_bonus, 2) }}</td>
+                                </tr>
+                            @endif
+                            @foreach($contract->extra_bonuses ?? [] as $extra)
+                                <tr>
+                                    <td>{{ $extra['name'] ?? 'Bonus' }}</td>
+                                    <td class="is-right font-medium">{{ $currencyCode }} {{ number_format($extra['amount'] ?? 0, 2) }}</td>
+                                </tr>
+                            @endforeach
                             <tr>
-                                <td>Annual bonus</td>
+                                <td>Bonus total (year)</td>
                                 <td class="is-right font-medium">{{ $currencyCode }} {{ number_format($contract->bonus ?? 0, 2) }}</td>
                             </tr>
                         </tbody>

@@ -29,7 +29,8 @@ class CompanyDocumentContext
         $letterhead = self::letterhead();
         $legalName = $letterhead['legal_name'];
         $logoPath = self::resolveLogoPath();
-        $primary = SystemSettings::get('brand_primary', SystemSettings::defaultBrandPrimary());
+        $primary = SystemSettings::sanitizeHexColor(SystemSettings::get('brand_primary_color'))
+            ?? SystemSettings::defaultBrandPrimary();
 
         return [
             'legal_name' => $legalName,

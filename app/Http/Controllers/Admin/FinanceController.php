@@ -13,6 +13,7 @@ use App\Models\InvoiceItem;
 use App\Models\JournalEntry;
 use App\Models\LedgerEntry;
 use App\Models\Order;
+use App\Models\SalesMasterOption;
 use App\Models\Receipt;
 use App\Services\Accounting\AccountingService;
 use App\Services\Accounting\InventoryAccountingService;
@@ -21,6 +22,7 @@ use App\Services\Accounting\ProductLedgerResolver;
 use App\Support\Documents\CompanyDocumentContext;
 use App\Support\Documents\DocumentDataFactory;
 use App\Support\Documents\DocumentNumbers;
+use App\Support\Sales\OrderTotals;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -116,8 +118,8 @@ class FinanceController extends Controller
 
     public function createFromOrder(Order $order)
     {
-        if ($order->status !== 'delivered') {
-            abort(400, 'Only delivered orders can be invoiced.');
+        if ($order->status === 'draft') {
+            abort(400, 'Confirm the order before creating an invoice.');
         }
 
         $existingInvoice = Invoice::where('order_id', $order->id)->first();
@@ -140,8 +142,8 @@ class FinanceController extends Controller
 
     public function ensureInvoiceForOrder(Order $order): ?Invoice
     {
-        if ($order->status !== 'delivered') {
-            abort(400, 'Only delivered orders can be invoiced.');
+        if ($order->status === 'draft') {
+            return null;
         }
 
         $existingInvoice = Invoice::where('order_id', $order->id)->first();
@@ -163,8 +165,7 @@ class FinanceController extends Controller
             ? DeliveryItem::summarizeForOrderItems($order->delivery->items)
             : collect();
 
-        $netTotal = 0.0;
-        $vatAmount = 0.0;
+        $prepared = [];
         $invoiceLines = [];
 
         foreach ($order->items as $item) {
@@ -180,21 +181,34 @@ class FinanceController extends Controller
             }
 
             $lineTotal = round($quantity * (float) $item->unit_price, 2);
-            $netTotal += $lineTotal;
-
-            $rate = (float) (optional($item->product->taxClass)->rate ?? 0);
-            if ($rate > 0) {
-                $vatAmount += round($lineTotal * ($rate / 100), 2);
-            }
-
-            $invoiceLines[] = [
+            $prepared[] = [
                 'product_id' => $item->product_id,
                 'description' => $item->product?->name ?? 'Order item',
                 'quantity' => (int) round($quantity),
                 'unit_price' => $item->unit_price,
-                'line_total' => $lineTotal,
+                'gross' => $lineTotal,
+                'rate' => (float) (optional($item->product->taxClass)->rate ?? 0),
             ];
         }
+
+        $totals = OrderTotals::calculate(
+            array_map(fn (array $line) => ['gross' => $line['gross'], 'rate' => $line['rate']], $prepared),
+            (float) ($order->discount_amount ?? 0),
+            (float) ($order->shipping_amount ?? 0)
+        );
+
+        foreach ($prepared as $index => $line) {
+            $invoiceLines[] = [
+                'product_id' => $line['product_id'],
+                'description' => $line['description'],
+                'quantity' => $line['quantity'],
+                'unit_price' => $line['unit_price'],
+                'line_total' => $totals['nets'][$index] ?? $line['gross'],
+            ];
+        }
+
+        $netTotal = round($totals['subtotal'] - $totals['discount'] + $totals['shipping'], 2);
+        $vatAmount = $totals['vat'];
 
         if ($netTotal <= 0 || empty($invoiceLines)) {
             return null;
@@ -218,7 +232,7 @@ class FinanceController extends Controller
 
         $invoice = null;
 
-        DB::transaction(function () use ($invoiceData, $order, $invoiceLines, &$invoice) {
+        DB::transaction(function () use ($invoiceData, $order, $invoiceLines, $totals, &$invoice) {
             $invoice = Invoice::create(array_merge($invoiceData, [
                 'number' => 'INV-TMP-'.Str::uuid(),
             ]));
@@ -246,7 +260,17 @@ class FinanceController extends Controller
                 ['account_key' => 'trade_debtors', 'debit' => $invoice->net_total + $invoice->vat_amount, 'credit' => 0],
             ];
 
-            foreach ($this->groupedIncomeLines($invoice) as $accountKey => $amount) {
+            $income = $this->groupedIncomeLines($invoice);
+            $goodsNet = round($totals['subtotal'] - $totals['discount'], 2);
+            if ($totals['shipping'] > 0 && abs(round(array_sum($income), 2) - $goodsNet) < 0.02) {
+                $incomeKey = array_key_first($income) ?: 'product_sales';
+                $income[$incomeKey] = round(($income[$incomeKey] ?? 0) + $totals['shipping'], 2);
+            }
+
+            foreach ($income as $accountKey => $amount) {
+                if ($amount <= 0) {
+                    continue;
+                }
                 $lines[] = ['account_key' => $accountKey, 'debit' => 0, 'credit' => $amount];
             }
 
@@ -456,6 +480,7 @@ class FinanceController extends Controller
     {
         $relations = [
             'order.agent',
+            'order.client',
             'items.product',
             'receipts.paymentInstrument.account',
             'creditNotes',
@@ -538,7 +563,13 @@ class FinanceController extends Controller
 
     protected function orderRequiresInvoice(Order $order): bool
     {
-        return in_array($order->order_type, ['regular', 'bulk'], true);
+        $type = SalesMasterOption::findCode(SalesMasterOption::ORDER_TYPE, $order->order_type);
+
+        if (! $type) {
+            return in_array($order->order_type, ['regular', 'bulk'], true);
+        }
+
+        return $type->billable && ! $type->counts_as_return;
     }
 
     protected function applyAvailableAgentAdvances(Invoice $invoice): void

@@ -8,7 +8,9 @@ use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Notifications\NewBatchCreated;
+use App\Services\Manufacturing\BatchCodeGenerator;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Validation\Rule;
 
@@ -18,7 +20,7 @@ class BatchController extends Controller
     {
         $warehouseIds = $this->accessibleWarehouseIds();
 
-        $batches = Batch::with('product')
+        $scoped = Batch::query()
             ->when($warehouseIds !== null, function ($query) use ($warehouseIds) {
                 $query->where(function ($batchQuery) use ($warehouseIds) {
                     $batchQuery
@@ -33,12 +35,22 @@ class BatchController extends Controller
                                 ->whereDoesntHave('productionRuns');
                         });
                 });
-            })
-            ->latest('production_date')
-            ->paginate(10);
+            });
+
+        $batches = (clone $scoped)->with('product')->latest('production_date')->paginate(10);
+        $batchStats = [
+            'total' => (clone $scoped)->count(),
+            'approved' => (clone $scoped)->where('qc_status', 'approved')->count(),
+            'pending' => (clone $scoped)->where('qc_status', 'pending')->count(),
+            'expiring' => (clone $scoped)
+                ->whereNotNull('expiry_date')
+                ->whereDate('expiry_date', '>', now()->toDateString())
+                ->whereDate('expiry_date', '<=', now()->copy()->addDays(90)->toDateString())
+                ->count(),
+        ];
         $products = $this->batchProducts();
 
-        return view('admin.batches.index', compact('batches', 'products'));
+        return view('admin.batches.index', compact('batches', 'products', 'batchStats'));
     }
 
     public function show(Batch $batch)
@@ -128,8 +140,29 @@ class BatchController extends Controller
         ]);
     }
 
+    public function previewCode(Request $request)
+    {
+        $data = $request->validate([
+            'product_id' => 'required|exists:products,id',
+            'production_date' => 'required|date',
+        ]);
+
+        $product = Product::query()->findOrFail($data['product_id']);
+
+        return response()->json([
+            'batch_code' => BatchCodeGenerator::next($product, Carbon::parse($data['production_date'])),
+        ]);
+    }
+
     public function store(Request $request)
     {
+        $product = Product::query()->find($request->input('product_id'));
+        if ($product && $request->filled('production_date')) {
+            $request->merge([
+                'batch_code' => BatchCodeGenerator::next($product, Carbon::parse($request->input('production_date'))),
+            ]);
+        }
+
         $data = $this->validated($request);
 
         $batch = Batch::create($data);

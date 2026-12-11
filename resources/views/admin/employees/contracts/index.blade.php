@@ -345,6 +345,7 @@
                                 </td>
                                 <td class="px-6 py-4 text-right">
                                     <div class="flex items-center justify-end gap-2">
+                                        <a href="{{ route('admin.contracts.paper', $contract) }}" class="erp-btn-action">Paper</a>
                                         <a href="{{ route('admin.employees.contracts.edit', [$employee, $contract]) }}" 
                                            class="erp-btn-action">
                                             <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

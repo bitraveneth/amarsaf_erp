@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
+use App\Models\EmployeeContract;
+use App\Models\EmployeeOvertime;
 use App\Models\SalaryDistribution;
 use App\Services\Accounting\PayrollPostingService;
 use App\Services\Accounting\PaymentInstrumentService;
@@ -101,6 +103,70 @@ class SalaryDistributionController extends Controller
             'distribution' => $distribution,
             'paymentCategories' => $this->paymentInstruments->categoriesForDepositSelect(),
             'defaultPaymentInstrumentId' => $defaultInstrument?->id,
+        ]);
+    }
+
+    public function contractAmounts(Request $request)
+    {
+        $employee = Employee::findOrFail($request->query('employee_id'));
+        $start = Carbon::parse($request->query('period_start', now()->startOfMonth()->toDateString()))->startOfDay();
+        $end = Carbon::parse($request->query('period_end', now()->endOfMonth()->toDateString()))->endOfDay();
+
+        $contract = $employee->contracts()
+            ->where('status', EmployeeContract::STATUS_ACTIVE)
+            ->whereDate('start_date', '<=', $end)
+            ->where(function ($query) use ($start) {
+                $query->whereNull('end_date')->orWhereDate('end_date', '>=', $start);
+            })
+            ->orderByDesc('start_date')
+            ->first();
+
+        if (! $contract) {
+            return response()->json([
+                'found' => false,
+                'message' => 'No active contract covers this period. Enter the amounts, or add a contract in HR first.',
+            ]);
+        }
+
+        $extra = 0.0;
+        $lines = [
+            ['name' => 'Basic salary', 'amount' => round((float) $contract->salary_amount, 2)],
+            ['name' => 'House allowance', 'amount' => round((float) $contract->house_allowance, 2)],
+            ['name' => 'Medical allowance', 'amount' => round((float) $contract->medical_allowance, 2)],
+        ];
+        foreach ($contract->extra_splits ?? [] as $line) {
+            $amount = round((float) ($line['amount'] ?? 0), 2);
+            $extra += $amount;
+            $lines[] = ['name' => $line['name'] ?? 'Salary line', 'amount' => $amount];
+        }
+        $lines[] = ['name' => 'Conveyance (TA)', 'amount' => round((float) $contract->travel_allowance, 2)];
+        $lines[] = ['name' => 'Daily allowance (DA)', 'amount' => round((float) $contract->dearness_allowance, 2)];
+
+        $base = round(
+            (float) $contract->salary_amount
+            + (float) $contract->house_allowance
+            + (float) $contract->medical_allowance
+            + $extra,
+            2
+        );
+
+        $overtime = (float) EmployeeOvertime::query()
+            ->where('employee_id', $employee->id)
+            ->where('status', EmployeeOvertime::STATUS_APPROVED)
+            ->whereBetween('work_date', [$start->toDateString(), $end->toDateString()])
+            ->sum('amount');
+
+        return response()->json([
+            'found' => true,
+            'reference' => $contract->reference,
+            'base_salary' => $base,
+            'ta_allowances' => round((float) $contract->travel_allowance, 2),
+            'da_allowances' => round((float) $contract->dearness_allowance, 2),
+            'bonus' => 0,
+            'overtime_pay' => round($overtime, 2),
+            'festival_yearly' => round((float) $contract->festival_bonus, 2),
+            'lines' => $lines,
+            'message' => 'Filled from contract '.$contract->reference.'. Base includes basic, house, and medical. Festival bonus stays yearly and is not added every month.',
         ]);
     }
 

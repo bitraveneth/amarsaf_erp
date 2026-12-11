@@ -33,21 +33,10 @@
             </div>
 
             <div class="flex items-center gap-2">
-                @if($orderCount > 0)
-                    <span class="dash-activity-summary-badge dash-activity-summary-badge-neutral">
-                        {{ number_format($orderCount) }} shown
-                    </span>
-                @endif
                 <a href="{{ route('admin.orders.index') }}" class="erp-btn-secondary !px-3 !py-1.5 !text-xs">
                     See all
                 </a>
             </div>
-        </div>
-    @elseif($orderCount > 0)
-        <div class="dash-recent-orders-widget__meta border-b border-gray-100/80 px-5 py-3 text-right dark:border-white/10">
-            <span class="dash-activity-summary-badge dash-activity-summary-badge-neutral">
-                {{ number_format($orderCount) }} shown
-            </span>
         </div>
     @endif
 
@@ -68,7 +57,7 @@
                         @php
                             $type = $order->order_type ?? 'regular';
                             $isReturn = $type === 'return';
-                            $agentName = $order->agent->name ?? '—';
+                            $agentName = method_exists($order, 'buyerName') ? $order->buyerName() : ($order->agent->name ?? '—');
                             $initials = collect(explode(' ', trim($agentName)))
                                 ->filter()
                                 ->take(2)

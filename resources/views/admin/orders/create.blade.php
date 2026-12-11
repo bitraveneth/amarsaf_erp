@@ -5,7 +5,7 @@
     <header class="so-create__page-head">
         <div>
             <h1 class="so-create__page-title">Create sales order</h1>
-            <p class="so-create__page-desc">Sell finished products to agents — saved as draft until confirmed.</p>
+            <p class="so-create__page-desc">Sell to an agent or a direct client. Add the client first if they are not in the list.</p>
         </div>
         <a href="{{ route('admin.orders.index') }}" class="so-create__back-btn">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -24,6 +24,9 @@
 
         @include('admin.orders.partials.create-form', [
             'agents' => $agents,
+            'clients' => $clients,
+            'buyer' => $buyer,
+            'selectedClientId' => $selectedClientId,
             'products' => $products,
             'availability' => $availability,
             'priceLists' => $priceLists,

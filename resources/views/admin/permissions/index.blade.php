@@ -221,19 +221,20 @@
         </div>
     </div>
 
+    <template x-teleport="body">
     <div
         x-show="showAdvancedMatrix"
         x-cloak
         @keydown.escape.window="showAdvancedMatrix = false"
         @click.self="showAdvancedMatrix = false"
-        class="fixed inset-0 z-[10000] flex items-center justify-center bg-gray-900/70 p-4"
+        class="fixed inset-0 z-[100001] flex bg-gray-950 p-3 sm:p-4"
     >
         <div
             x-show="showAdvancedMatrix"
             x-transition
-            class="flex h-[92vh] w-full flex-col rounded-2xl border border-gray-200 bg-white shadow-theme-lg dark:border-gray-700 dark:bg-gray-900"
+            class="flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-theme-lg dark:border-gray-700 dark:bg-gray-900"
         >
-            <div class="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-700">
+            <div class="flex shrink-0 items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-700">
                 <div>
                     <h2 class="text-base font-semibold text-gray-900 dark:text-white">Advanced Matrix (All Roles)</h2>
                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Toggle role-level permissions for all roles from one popup.</p>
@@ -245,8 +246,8 @@
                 </button>
             </div>
 
-            <div class="flex-1 overflow-hidden p-5">
-                <div class="mb-3">
+            <div class="flex min-h-0 flex-1 flex-col p-5">
+                <div class="mb-3 shrink-0">
                     <input
                         type="text"
                         x-model="matrixSearch"
@@ -255,7 +256,7 @@
                     >
                 </div>
 
-                <form method="POST" action="{{ route('admin.permissions.roles.update') }}" class="flex h-full flex-col">
+                <form method="POST" action="{{ route('admin.permissions.roles.update') }}" class="flex min-h-0 flex-1 flex-col">
                     @csrf
                     @foreach($roles as $roleKey => $roleLabel)
                         @if($roleKey !== 'super_admin')
@@ -264,12 +265,14 @@
                     @endforeach
                     <div class="min-h-0 flex-1 overflow-auto rounded-lg border border-gray-200 dark:border-gray-700">
                         <table class="min-w-full text-xs">
-                            <thead class="sticky top-0 bg-gray-50 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                            <thead class="sticky top-0 z-20 bg-gray-50 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:bg-gray-800 dark:text-gray-400">
                                 <tr>
-                                    <th class="px-3 py-2 text-left">Permission</th>
+                                    <th class="bg-gray-50 px-3 py-2 text-left whitespace-nowrap dark:bg-gray-800">Permission</th>
                                     <th class="px-3 py-2 text-left">Key</th>
                                     @foreach($roles as $roleKey => $roleLabel)
-                                        <th class="px-2 py-2 text-center whitespace-nowrap">{{ $roleLabel }}</th>
+                                        <th class="px-1 py-2 text-center align-bottom">
+                                            <span class="inline-block h-36 origin-center rotate-180 text-[11px] [writing-mode:vertical-rl]">{{ $roleLabel }}</span>
+                                        </th>
                                     @endforeach
                                 </tr>
                             </thead>
@@ -277,7 +280,7 @@
                                 @foreach($permissions as $permission)
                                     @php $matrixHaystack = strtolower($permission->label . ' ' . $permission->name); @endphp
                                     <tr x-show="matrixSearch === '' || @js($matrixHaystack).includes(matrixSearch.toLowerCase())">
-                                        <td class="px-3 py-2 text-gray-900 dark:text-white">{{ $permission->label }}</td>
+                                        <td class="bg-white px-3 py-2 whitespace-nowrap text-gray-900 dark:bg-gray-900 dark:text-white">{{ $permission->label }}</td>
                                         <td class="px-3 py-2 font-mono text-[11px] text-gray-500 dark:text-gray-400">{{ $permission->name }}</td>
                                         @foreach($roles as $roleKey => $roleLabel)
                                             @php $allowed = in_array($permission->name, $rolePermissions[$roleKey] ?? []); @endphp
@@ -301,7 +304,7 @@
                         </table>
                     </div>
 
-                    <div class="mt-3 flex items-center justify-end gap-2">
+                    <div class="mt-3 flex shrink-0 items-center justify-end gap-2">
                         <button
                             type="button"
                             @click="showAdvancedMatrix = false"
@@ -320,6 +323,7 @@
             </div>
         </div>
     </div>
+    </template>
 
     @php
         $groupLabels = collect($groups)->pluck('label')->filter()->values()->all();
@@ -329,11 +333,12 @@
         $initialCustomGroup = $oldGroupIsKnown ? '' : $oldGroup;
     @endphp
 
+    <template x-teleport="body">
     <div
         x-show="showCreatePermission"
         x-cloak
         @keydown.escape.window="showCreatePermission = false"
-        class="fixed inset-0 z-[9999] flex items-center justify-center bg-gray-900/60 p-4"
+        class="fixed inset-0 z-[100001] flex items-center justify-center bg-gray-950/80 p-4"
     >
         <div
             x-show="showCreatePermission"
@@ -409,6 +414,7 @@
             </form>
         </div>
     </div>
+    </template>
 </div>
 @endsection
 

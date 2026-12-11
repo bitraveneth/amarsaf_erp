@@ -67,11 +67,11 @@
         });
         
         cancelBtn.addEventListener('click', function(e) {
-            if (formDirty) {
-                if (!confirm('You have unsaved changes. Are you sure you want to leave?')) {
-                    e.preventDefault();
-                }
-            }
+            if (!formDirty) return;
+            e.preventDefault();
+            window.erpConfirm('You have unsaved changes. Are you sure you want to leave?').then(function (ok) {
+                if (ok) window.location = cancelBtn.href;
+            });
         });
     });
 </script>

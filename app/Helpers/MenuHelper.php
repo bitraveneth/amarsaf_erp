@@ -142,7 +142,29 @@ class MenuHelper
             return $currentPath === '/admin';
         }
 
-        return $currentPath === $menuPath || str_starts_with($currentPath, $menuPath . '/');
+        if ($currentPath === $menuPath || str_starts_with($currentPath, $menuPath . '/')) {
+            return true;
+        }
+
+        return self::matchesSiblingScreen($menuPath, $currentPath);
+    }
+
+    /**
+     * Screens that belong to a menu item even when the URL is not under that item's path.
+     */
+    protected static function matchesSiblingScreen(string $menuPath, string $currentPath): bool
+    {
+        return match ($menuPath) {
+            '/admin/deliveries/pod' => (bool) preg_match(
+                '#^/admin/deliveries(?:/(?:create|optimize|\d+(?:/(?:edit|pod-pdf))?))?$#',
+                $currentPath
+            ),
+            '/admin/deliveries/packing-slips' => (bool) preg_match(
+                '#^/admin/deliveries/\d+/packing-slip$#',
+                $currentPath
+            ),
+            default => false,
+        };
     }
 
     /**
@@ -352,11 +374,11 @@ class MenuHelper
                 ],
             ],
             [
-                'key' => 'master-data',
-                'title' => 'Master data',
+                'key' => 'products-materials',
+                'title' => 'Products & Materials',
                 'items' => [
                     [
-                        'name' => 'Products & catalog',
+                        'name' => 'Products & Materials',
                         'icon' => 'products',
                         'path' => '#',
                         'permission' => 'control.products',
@@ -369,86 +391,37 @@ class MenuHelper
                             ['name' => 'Price lists', 'path' => '/admin/products-price-list', 'permission' => 'control.products'],
                         ],
                     ],
+                ],
+            ],
+            [
+                'key' => 'manufacturing',
+                'title' => 'Manufacturing',
+                'items' => [
                     [
-                        'name' => 'Agents',
-                        'icon' => 'agents',
+                        'name' => 'Manufacturing',
+                        'icon' => 'manufacturing',
                         'path' => '#',
-                        'permission' => 'control.agents',
+                        'permission' => 'manufacturing.manage',
                         'subItems' => [
-                            ['name' => 'Agents', 'path' => '/admin/agents', 'permission' => 'control.agents'],
-                            ['name' => 'Commission overview', 'path' => '/admin/commission-rules', 'permission' => 'control.agents'],
-                            ['name' => 'KYC document types', 'path' => '/admin/kyc-document-types', 'permission' => 'control.agents'],
-                        ],
-                    ],
-                    [
-                        'name' => 'Suppliers',
-                        'icon' => 'suppliers',
-                        'path' => '/admin/suppliers',
-                        'permission' => 'control.suppliers',
-                    ],
-                    [
-                        'name' => 'Warehouses',
-                        'icon' => 'warehouses',
-                        'path' => '#',
-                        'permission' => 'control.warehouses',
-                        'subItems' => [
-                            ['name' => 'Warehouse dashboard', 'path' => '/admin/warehouses-dashboard', 'permission' => 'control.warehouses'],
-                            ['name' => 'Warehouses', 'path' => '/admin/warehouses', 'permission' => 'control.warehouses'],
-                            ['name' => 'Warehouse locations', 'path' => '/admin/warehouse-locations', 'permission' => 'control.warehouses'],
-                        ],
-                    ],
-                    [
-                        'name' => 'Logistics',
-                        'icon' => 'warehouses',
-                        'path' => '#',
-                        'permission' => 'control.warehouses',
-                        'subItems' => [
-                            ['name' => 'Logistics dashboard', 'path' => '/admin/logistics', 'permission' => 'control.warehouses'],
-                            ['name' => 'Vehicle loads', 'path' => '/admin/vehicle-load', 'permission' => 'control.warehouses'],
-                            ['name' => 'Fleet expenses', 'path' => '/admin/fleet-expenses', 'permission' => 'control.warehouses'],
-                            ['name' => 'Vehicle registry', 'path' => '/admin/vehicles', 'permission' => 'control.warehouses'],
-                            ['name' => 'Logistics bills', 'path' => '/admin/logistics-bills', 'permission' => 'control.warehouses'],
-                            ['name' => 'Transport carriers', 'path' => '/admin/logistics/carriers', 'permission' => 'control.warehouses'],
-                            ['name' => 'Delivery zones & routes', 'path' => '/admin/delivery-routes', 'permission' => 'control.warehouses'],
-                        ],
-                    ],
-                    [
-                        'name' => 'HR & employees',
-                        'icon' => 'employees',
-                        'path' => '#',
-                        'permission' => 'control.employees',
-                        'subItems' => [
-                            ['name' => 'Employees', 'path' => '/admin/employees', 'permission' => 'control.employees'],
-                            ['name' => 'Contracts', 'path' => '/admin/contracts', 'permission' => 'control.employees'],
-                            ['name' => 'Allowances', 'path' => '/admin/allowances', 'permission' => 'control.employees'],
-                            ['name' => 'Equipment', 'path' => '/admin/equipment', 'permission' => 'control.employees'],
-                            ['name' => 'Leaves', 'path' => '/admin/leaves', 'permission' => 'control.employees'],
-                            ['name' => 'Overtime', 'path' => '/admin/overtime', 'permission' => 'control.employees'],
-                            ['name' => 'Location logs', 'path' => '/admin/locations', 'permission' => 'control.employees'],
-                            ['name' => 'Badges', 'path' => '/admin/badges', 'permission' => 'control.employees'],
+                            ['name' => 'Manufacturing dashboard', 'path' => '/admin/manufacturing-dashboard', 'permission' => 'manufacturing.manage'],
+                            ['name' => 'BOMs (Bill of Materials)', 'path' => '/admin/boms', 'permission' => 'manufacturing.manage'],
+                            ['name' => 'Production orders & runs', 'path' => '/admin/production', 'permission' => 'manufacturing.manage'],
+                            ['name' => 'Pending receipts', 'path' => '/admin/production/pending-receipts', 'permission' => 'manufacturing.manage'],
+                            ['name' => 'Batches & lots', 'path' => '/admin/batches', 'permission' => 'manufacturing.manage'],
+                            ['name' => 'Manufacturing master', 'path' => '/admin/manufacturing-master', 'permission' => 'manufacturing.manage'],
                         ],
                     ],
                 ],
             ],
             [
-                'key' => 'sales-distribution',
-                'title' => 'Sales & distribution',
+                'key' => 'supplier-list',
+                'title' => 'Supplier List',
                 'items' => [
                     [
-                        'name' => 'Sales & distribution',
-                        'icon' => 'sales',
-                        'path' => '#',
-                        'permission' => 'sales.manage',
-                        'subItems' => [
-                            ['name' => 'Sales dashboard', 'path' => '/admin/sales-dashboard', 'permission' => 'sales.manage'],
-                            ['name' => 'Sales orders', 'path' => '/admin/orders', 'permission' => 'sales.manage'],
-                            ['name' => 'Sales targets', 'path' => '/admin/sales-targets', 'permission' => 'sales.manage'],
-                            ['name' => 'Returns', 'path' => '/admin/returns/customer', 'permission' => 'sales.manage'],
-                            ['name' => 'Customer gifts', 'path' => '/admin/gifts', 'permission' => 'sales.manage'],
-                            ['name' => 'Marketing campaigns', 'path' => '/admin/campaigns', 'permission' => 'sales.manage'],
-                            ['name' => 'Commission report', 'path' => '/admin/commissions', 'permission' => 'sales.manage'],
-                            ['name' => 'Commission settlements', 'path' => '/admin/settlements', 'permission' => 'sales.manage'],
-                        ],
+                        'name' => 'Supplier List',
+                        'icon' => 'suppliers',
+                        'path' => '/admin/suppliers',
+                        'permission' => 'control.suppliers',
                     ],
                 ],
             ],
@@ -469,30 +442,11 @@ class MenuHelper
                 ],
             ],
             [
-                'key' => 'manufacturing',
-                'title' => 'Manufacturing',
-                'items' => [
-                    [
-                        'name' => 'Manufacturing',
-                        'icon' => 'manufacturing',
-                        'path' => '#',
-                        'permission' => 'manufacturing.manage',
-                        'subItems' => [
-                            ['name' => 'Manufacturing dashboard', 'path' => '/admin/manufacturing-dashboard', 'permission' => 'manufacturing.manage'],
-                            ['name' => 'BOMs (Bill of Materials)', 'path' => '/admin/boms', 'permission' => 'manufacturing.manage'],
-                            ['name' => 'Production orders & runs', 'path' => '/admin/production', 'permission' => 'manufacturing.manage'],
-                            ['name' => 'Pending receipts', 'path' => '/admin/production/pending-receipts', 'permission' => 'manufacturing.manage'],
-                            ['name' => 'Batches & lots', 'path' => '/admin/batches', 'permission' => 'manufacturing.manage'],
-                        ],
-                    ],
-                ],
-            ],
-            [
                 'key' => 'inventory-warehouse',
-                'title' => 'Inventory & warehouse',
+                'title' => 'Inventory & Warehouse',
                 'items' => [
                     [
-                        'name' => 'Inventory',
+                        'name' => 'Inventory & Warehouse',
                         'icon' => 'inventory',
                         'path' => '#',
                         'permission' => 'inventory.manage',
@@ -504,14 +458,31 @@ class MenuHelper
                             ['name' => 'Stock movements', 'path' => '/admin/stock/movements', 'permission' => 'inventory.manage'],
                             ['name' => 'Transfers', 'path' => '/admin/stock/transfers', 'permission' => 'inventory.manage'],
                             ['name' => 'Inventory adjustments', 'path' => '/admin/stock/audit', 'permission' => 'inventory.manage'],
+                            ['name' => 'Warehouse dashboard', 'path' => '/admin/warehouses-dashboard', 'permission' => 'control.warehouses'],
+                            ['name' => 'Warehouses', 'path' => '/admin/warehouses', 'permission' => 'control.warehouses'],
+                            ['name' => 'Warehouse locations', 'path' => '/admin/warehouse-locations', 'permission' => 'control.warehouses'],
                         ],
                     ],
+                ],
+            ],
+            [
+                'key' => 'logistics-delivery',
+                'title' => 'Logistics & Delivery',
+                'items' => [
                     [
-                        'name' => 'Delivery',
+                        'name' => 'Logistics & Delivery',
                         'icon' => 'warehouses',
                         'path' => '#',
                         'permission' => 'control.warehouses',
                         'subItems' => [
+                            ['name' => 'Logistics master', 'path' => '/admin/logistics-master', 'permission' => 'control.warehouses'],
+                            ['name' => 'Logistics dashboard', 'path' => '/admin/logistics', 'permission' => 'control.warehouses'],
+                            ['name' => 'Vehicle loads', 'path' => '/admin/vehicle-load', 'permission' => 'control.warehouses'],
+                            ['name' => 'Fleet expenses', 'path' => '/admin/fleet-expenses', 'permission' => 'control.warehouses'],
+                            ['name' => 'Vehicle registry', 'path' => '/admin/vehicles', 'permission' => 'control.warehouses'],
+                            ['name' => 'Logistics bills', 'path' => '/admin/logistics-bills', 'permission' => 'control.warehouses'],
+                            ['name' => 'Transport carriers', 'path' => '/admin/logistics/carriers', 'permission' => 'control.warehouses'],
+                            ['name' => 'Delivery zones & routes', 'path' => '/admin/delivery-routes', 'permission' => 'control.warehouses'],
                             ['name' => 'Deliveries & POD', 'path' => '/admin/deliveries/pod', 'permission' => 'control.warehouses'],
                             ['name' => 'Packing slips', 'path' => '/admin/deliveries/packing-slips', 'permission' => 'control.warehouses'],
                             ['name' => 'Picking lists', 'path' => '/admin/orders-picking', 'permission' => 'sales.manage'],
@@ -520,11 +491,87 @@ class MenuHelper
                 ],
             ],
             [
-                'key' => 'accounting-finance',
-                'title' => 'Accounting & finance',
+                'key' => 'agent-list',
+                'title' => 'Agent List',
                 'items' => [
                     [
-                        'name' => 'Accounting',
+                        'name' => 'Agent List',
+                        'icon' => 'agents',
+                        'path' => '#',
+                        'permission' => 'control.agents',
+                        'subItems' => [
+                            ['name' => 'Agent master', 'path' => '/admin/agent-master', 'permission' => 'control.agents'],
+                            ['name' => 'Agents', 'path' => '/admin/agents', 'permission' => 'control.agents'],
+                            ['name' => 'Commission overview', 'path' => '/admin/commission-rules', 'permission' => 'control.agents'],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'clients',
+                'title' => 'Clients',
+                'items' => [
+                    [
+                        'name' => 'Clients',
+                        'icon' => 'agents',
+                        'path' => '/admin/clients',
+                        'permission' => 'sales.manage',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'crm',
+                'title' => 'CRM',
+                'items' => [
+                    [
+                        'name' => 'CRM',
+                        'icon' => 'sales',
+                        'path' => '/admin/crm',
+                        'permission' => 'sales.manage',
+                        'subItems' => [
+                            ['name' => 'CRM master', 'path' => '/admin/crm-master', 'permission' => 'sales.manage'],
+                            ['name' => 'Sales dashboard', 'path' => '/admin/sales-dashboard', 'permission' => 'sales.manage'],
+                            ['name' => 'Sales orders', 'path' => '/admin/orders', 'permission' => 'sales.manage'],
+                            ['name' => 'Sales targets', 'path' => '/admin/sales-targets', 'permission' => 'sales.manage'],
+                            ['name' => 'Returns', 'path' => '/admin/returns/customer', 'permission' => 'sales.manage'],
+                            ['name' => 'Customer gifts', 'path' => '/admin/gifts', 'permission' => 'sales.manage'],
+                            ['name' => 'Marketing campaigns', 'path' => '/admin/campaigns', 'permission' => 'sales.manage'],
+                            ['name' => 'Commission report', 'path' => '/admin/commissions', 'permission' => 'sales.manage'],
+                            ['name' => 'Commission settlements', 'path' => '/admin/settlements', 'permission' => 'sales.manage'],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'hr-employee',
+                'title' => 'HR & Employee',
+                'items' => [
+                    [
+                        'name' => 'HR & Employee',
+                        'icon' => 'employees',
+                        'path' => '#',
+                        'permission' => 'control.employees',
+                        'subItems' => [
+                            ['name' => 'Employees', 'path' => '/admin/employees', 'permission' => 'control.employees'],
+                            ['name' => 'HR master', 'path' => '/admin/hr-master', 'permission' => 'control.employees'],
+                            ['name' => 'Contracts', 'path' => '/admin/contracts', 'permission' => 'control.employees'],
+                            ['name' => 'Contract templates', 'path' => '/admin/contract-templates', 'permission' => 'control.employees'],
+                            ['name' => 'Allowances', 'path' => '/admin/allowances', 'permission' => 'control.employees'],
+                            ['name' => 'Equipment', 'path' => '/admin/equipment', 'permission' => 'control.employees'],
+                            ['name' => 'Leaves', 'path' => '/admin/leaves', 'permission' => 'control.employees'],
+                            ['name' => 'Overtime', 'path' => '/admin/overtime', 'permission' => 'control.employees'],
+                            ['name' => 'Location logs', 'path' => '/admin/locations', 'permission' => 'control.employees'],
+                            ['name' => 'Badges', 'path' => '/admin/badges', 'permission' => 'control.employees'],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'accounting-finance',
+                'title' => 'Accounting & Finance',
+                'items' => [
+                    [
+                        'name' => 'Accounting & Finance',
                         'icon' => 'accounting',
                         'path' => '#',
                         'permission' => 'accounting.manage',
@@ -692,7 +739,7 @@ class MenuHelper
         foreach ($groups as &$group) {
             foreach ($group['items'] as &$item) {
                 $itemName = mb_strtolower($item['name'] ?? '');
-                if (! str_contains($itemName, 'warehouse')) {
+                if ($itemName !== 'warehouses' && $itemName !== 'warehouse') {
                     continue;
                 }
 
@@ -886,7 +933,8 @@ class MenuHelper
 
     protected static function applyRuntimeMenuLinks(array $groups): array
     {
-        return self::ensurePhase1AccountingLinks(
+        return self::ensureHrMasterLink(
+            self::ensurePhase1AccountingLinks(
             self::ensureStockMovementLinks(
                 self::ensureAgentAdvanceLinks(
                     self::ensureWarehouseLocationLinks(
@@ -900,7 +948,41 @@ class MenuHelper
                     )
                 )
             )
+            )
         );
+    }
+
+    protected static function ensureHrMasterLink(array $groups): array
+    {
+        foreach ($groups as &$group) {
+            foreach ($group['items'] as &$item) {
+                $subItems = collect($item['subItems'] ?? []);
+                $hasEmployees = $subItems->contains(fn (array $sub) => trim($sub['path'] ?? '') === '/admin/employees');
+                if (! $hasEmployees) {
+                    continue;
+                }
+
+                $employeesIndex = $subItems->search(fn (array $sub) => trim($sub['path'] ?? '') === '/admin/employees');
+                $link = [
+                    'name' => 'HR master',
+                    'path' => '/admin/hr-master',
+                    'permission' => 'control.employees',
+                ];
+
+                if ($employeesIndex === false) {
+                    $subItems->push($link);
+                } else {
+                    $subItems->splice($employeesIndex + 1, 0, [$link]);
+                }
+
+                $item['subItems'] = $subItems
+                    ->unique(fn (array $sub) => mb_strtolower(trim($sub['path'] ?? '')))
+                    ->values()
+                    ->all();
+            }
+        }
+
+        return $groups;
     }
 
     protected static function ensureReportsMenuFromCatalog(array $groups): array

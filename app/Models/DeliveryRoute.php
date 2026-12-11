@@ -9,7 +9,7 @@ class DeliveryRoute extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'zone', 'day', 'vehicle_id', 'driver'];
+    protected $fillable = ['name', 'zone', 'area', 'day', 'vehicle_id', 'driver'];
 
     public function vehicle()
     {

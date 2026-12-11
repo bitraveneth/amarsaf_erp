@@ -14,7 +14,7 @@
         font-family: DejaVu Sans, Helvetica, Arial, sans-serif;
     }
     .inv-for-pdf { padding: 0; }
-    .inv-accent { color: #6A2ACD; }
+    .inv-accent { color: var(--color-brand-500, #5F4BFF); }
     .inv-head, .inv-intro, .inv-lines, .inv-bottom, .inv-bill, .inv-meta, .inv-pay, .inv-contact {
         width: 100%;
         border-collapse: collapse;
@@ -56,7 +56,7 @@
         width: 6px;
         height: 6px;
         margin-right: 6px;
-        background: #6A2ACD;
+        background: var(--color-brand-500, #5F4BFF);
         border-radius: 6px;
         vertical-align: middle;
     }
@@ -80,7 +80,7 @@
         font-size: 40px;
         font-weight: 700;
         letter-spacing: .5px;
-        color: #6A2ACD;
+        color: var(--color-brand-500, #5F4BFF);
         text-align: right;
         line-height: .95;
         text-transform: uppercase;
@@ -94,7 +94,7 @@
         font-weight: 700;
         letter-spacing: .08em;
         text-transform: uppercase;
-        color: #6A2ACD;
+        color: var(--color-brand-500, #5F4BFF);
     }
     .inv-bill-line { font-size: 14px; color: #4b5563; line-height: 1.45; }
     .inv-meta { width: auto; margin-top: 12px; margin-left: auto; }
@@ -103,14 +103,14 @@
     .inv-meta .val { text-align: right; font-weight: 700; color: #111827; }
     .inv-lines { margin-top: 12px; }
     .inv-lines th {
-        background: #6A2ACD;
+        background: var(--color-brand-500, #5F4BFF);
         color: #ffffff;
         font-size: 12px;
         font-weight: 700;
         letter-spacing: .04em;
         text-transform: uppercase;
         padding: 9px 8px;
-        border: 1px solid #6A2ACD;
+        border: 1px solid var(--color-brand-500, #5F4BFF);
         text-align: center;
     }
     .inv-lines th.inv-right, .inv-lines td.inv-right { text-align: right; }
@@ -143,7 +143,7 @@
     .inv-totals td.lbl { width: 62%; }
     .inv-totals td.val { width: 38%; color: #111827; }
     .inv-totals tr.inv-grand td {
-        background: #6A2ACD;
+        background: var(--color-brand-500, #5F4BFF);
         color: #ffffff;
         font-size: 16px;
         padding: 10px 12px;
@@ -187,7 +187,7 @@
     .inv-signs td { width: 33%; padding: 0 10px; vertical-align: bottom; text-align: center; }
     .inv-footer {
         margin-top: 14px;
-        background: #6A2ACD;
+        background: var(--color-brand-500, #5F4BFF);
         color: #ffffff;
         text-align: center;
         font-size: 12px;

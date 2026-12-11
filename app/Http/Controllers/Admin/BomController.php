@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BillOfMaterial;
 use App\Models\BomItem;
 use App\Models\Product;
+use App\Models\StockEntry;
 use App\Services\Accounting\InventoryCostingService;
 use App\Services\Manufacturing\ManufacturingNotificationService;
 use Illuminate\Http\Request;
@@ -44,8 +45,9 @@ class BomController extends Controller
     {
         $bom->load(['product', 'items.component']);
         $bomUnitCost = $bom->computedMaterialUnitCost();
+        $recipeCards = $this->recipeCards($bom, $bomUnitCost);
 
-        return view('admin.boms.show', compact('bom', 'bomUnitCost'));
+        return view('admin.boms.show', compact('bom', 'bomUnitCost', 'recipeCards'));
     }
 
     public function create(Request $request)
@@ -357,6 +359,107 @@ class BomController extends Controller
         BillOfMaterial::where('product_id', $bom->product_id)
             ->where('id', '!=', $bom->id)
             ->update(['is_active' => false]);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    protected function recipeCards(BillOfMaterial $bom, ?float $savedCost): array
+    {
+        $items = $bom->items->filter(fn (BomItem $item) => (float) $item->quantity > 0)->values();
+        $componentIds = $items->pluck('component_product_id')->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
+        $liveByProduct = app(InventoryCostingService::class)->weightedAverageUnitCosts($componentIds);
+
+        $liveTotal = 0.0;
+        foreach ($items as $item) {
+            $liveTotal += (float) ($liveByProduct[(int) $item->component_product_id] ?? 0) * (float) $item->quantity;
+        }
+        $liveCost = $liveTotal > 0 ? round($liveTotal, 4) : null;
+
+        if ($savedCost !== null && $liveCost !== null && abs($liveCost - $savedCost) < 0.005) {
+            $liveCaption = 'Same as the saved recipe';
+            $liveTone = 'success';
+            $liveValue = 'neutral';
+            $liveIcon = 'check';
+        } elseif ($savedCost !== null && $liveCost !== null) {
+            $delta = $liveCost - $savedCost;
+            $liveCaption = 'BDT '.number_format(abs($delta), 2).($delta > 0 ? ' above the saved recipe' : ' below the saved recipe');
+            $liveTone = 'orange';
+            $liveValue = 'warning';
+            $liveIcon = 'alert';
+        } else {
+            $liveCaption = 'No weighted average on these materials';
+            $liveTone = 'orange';
+            $liveValue = 'warning';
+            $liveIcon = 'alert';
+        }
+
+        $warehouseIds = auth()->user()?->accessibleWarehouseIds();
+        $onHand = StockEntry::query()
+            ->whereIn('product_id', $componentIds ?: [0])
+            ->where('status', 'available')
+            ->when($warehouseIds !== null, fn ($query) => $query->whereIn('warehouse_id', $warehouseIds))
+            ->selectRaw('product_id, SUM(quantity) as qty')
+            ->groupBy('product_id')
+            ->pluck('qty', 'product_id');
+
+        $canBuild = null;
+        $limiter = null;
+        foreach ($items as $item) {
+            $needed = (float) $item->quantity;
+            $available = (float) ($onHand[(int) $item->component_product_id] ?? 0);
+            $builds = (int) floor($available / $needed);
+            if ($canBuild === null || $builds < $canBuild) {
+                $canBuild = $builds;
+                $limiter = $item->component?->name ?? 'a material';
+            }
+        }
+
+        $standard = (float) ($bom->product?->standard_cost ?? 0);
+        if ($standard > 0 && $savedCost !== null && $savedCost > 0) {
+            $share = ($savedCost / $standard) * 100;
+            $shareNumeric = rtrim(rtrim(number_format($share, 1), '0'), '.').'%';
+            $shareCaption = 'Of the BDT '.number_format($standard, 2).' standard cost';
+            $shareValue = $share < 50 ? 'warning' : 'neutral';
+        } else {
+            $shareNumeric = '—';
+            $shareCaption = $standard > 0 ? 'Recipe has no material cost yet' : 'No standard cost on this product';
+            $shareValue = 'neutral';
+        }
+
+        return [
+            [
+                'label' => 'Material cost / unit',
+                'numeric' => $savedCost !== null ? number_format($savedCost, 2) : '—',
+                'caption' => 'Saved weighted average',
+                'tone' => 'brand',
+                'icon' => 'receivables',
+            ],
+            [
+                'label' => 'Live WAC now',
+                'numeric' => $liveCost !== null ? number_format($liveCost, 2) : '—',
+                'caption' => $liveCaption,
+                'tone' => $liveTone,
+                'valueTone' => $liveValue,
+                'icon' => $liveIcon,
+            ],
+            [
+                'label' => 'Can build',
+                'numeric' => $canBuild === null ? '—' : number_format($canBuild),
+                'caption' => $limiter ? 'Limited by '.$limiter : 'Add components first',
+                'tone' => 'blue',
+                'valueTone' => ($canBuild ?? 0) > 0 ? 'neutral' : 'warning',
+                'icon' => 'production',
+            ],
+            [
+                'label' => 'Share of standard cost',
+                'numeric' => $shareNumeric,
+                'caption' => $shareCaption,
+                'tone' => 'purple',
+                'valueTone' => $shareValue,
+                'icon' => 'bills',
+            ],
+        ];
     }
 
     protected function syncItems(BillOfMaterial $bom, array $items): void

@@ -35,51 +35,15 @@
         </div>
     @endif
 
-    <div class="erp-po-index-stats">
-        <div class="erp-po-index-stat">
-            <div class="erp-po-index-stat__head">
-                <span class="erp-po-index-stat__label">Total recipes</span>
-                <span class="erp-po-index-stat__icon erp-po-index-stat__icon--brand">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                </span>
-            </div>
-            <p class="erp-po-index-stat__value">{{ number_format($stats['total']) }}</p>
-            <p class="erp-po-index-stat__hint">All BOM versions</p>
-        </div>
-
-        <a href="{{ route('admin.boms.index', ['status' => 'active']) }}" class="erp-po-index-stat erp-po-index-stat--link">
-            <div class="erp-po-index-stat__head">
-                <span class="erp-po-index-stat__label">Active</span>
-                <span class="erp-po-index-stat__icon erp-po-index-stat__icon--success">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                </span>
-            </div>
-            <p class="erp-po-index-stat__value">{{ number_format($stats['active']) }}</p>
-            <p class="erp-po-index-stat__hint">In use for production →</p>
-        </a>
-
-        <div class="erp-po-index-stat">
-            <div class="erp-po-index-stat__head">
-                <span class="erp-po-index-stat__label">Products covered</span>
-                <span class="erp-po-index-stat__icon erp-po-index-stat__icon--neutral">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-                </span>
-            </div>
-            <p class="erp-po-index-stat__value">{{ number_format($stats['products']) }}</p>
-            <p class="erp-po-index-stat__hint">Finished products with a recipe</p>
-        </div>
-
-        <div class="erp-po-index-stat">
-            <div class="erp-po-index-stat__head">
-                <span class="erp-po-index-stat__label">Component lines</span>
-                <span class="erp-po-index-stat__icon erp-po-index-stat__icon--warning">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
-                </span>
-            </div>
-            <p class="erp-po-index-stat__value">{{ number_format($stats['components']) }}</p>
-            <p class="erp-po-index-stat__hint">Across all recipes</p>
-        </div>
-    </div>
+    <x-dashboard.snapshot-kpis
+        :show-header="false"
+        :cards="[
+            ['label' => 'Total recipes', 'numeric' => number_format($stats['total']), 'caption' => 'All BOM versions', 'tone' => 'brand', 'icon' => 'bills'],
+            ['label' => 'Active', 'numeric' => number_format($stats['active']), 'caption' => 'In use for production', 'href' => route('admin.boms.index', ['status' => 'active']), 'tone' => 'success', 'icon' => 'check'],
+            ['label' => 'Products covered', 'numeric' => number_format($stats['products']), 'caption' => 'Finished products with a recipe', 'tone' => 'blue', 'icon' => 'production'],
+            ['label' => 'Component lines', 'numeric' => number_format($stats['components']), 'caption' => 'Across all recipes', 'tone' => 'orange', 'icon' => 'orders'],
+        ]"
+    />
 
     <div class="erp-po-index-filters">
         @foreach($filterTabs as $tab)

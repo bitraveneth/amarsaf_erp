@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ResolvesDashboardPeriod;
 use App\Http\Controllers\Controller;
 use App\Models\Batch;
 use App\Models\BillOfMaterial;
@@ -13,44 +14,184 @@ use App\Models\StockEntry;
 use App\Models\StockMovement;
 use App\Models\Warehouse;
 use App\Models\Employee;
+use App\Models\ManufacturingMasterOption;
 use App\Services\Accounting\InventoryAccountingService;
 use App\Services\Manufacturing\BatchFactory;
 use App\Services\Manufacturing\ManufacturingFlow;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ProductionController extends Controller
 {
-    public function index()
+    use ResolvesDashboardPeriod;
+
+    public function index(Request $request)
     {
+        $stockFilter = $request->query('stock', 'all');
+        if (! in_array($stockFilter, ['all', 'qc', 'confirm', 'in_stock'], true)) {
+            $stockFilter = 'all';
+        }
+
         $warehouseIds = auth()->user()?->accessibleWarehouseIds();
         $runs = ProductionRun::with('product', 'batch', 'warehouse', 'supervisor', 'approver')
             ->when($warehouseIds !== null, function ($query) use ($warehouseIds) {
                 $query->whereIn('warehouse_id', $warehouseIds);
             })
+            ->when($stockFilter === 'qc', function ($query) {
+                $query->where('status', '!=', 'cancelled')
+                    ->where(function ($inner) {
+                        $inner->whereNull('qc_status')->orWhere('qc_status', 'pending');
+                    });
+            })
+            ->when($stockFilter === 'confirm', function ($query) {
+                $query->whereIn('qc_status', ['approved', 'partial'])
+                    ->whereNull('stock_confirmed_at');
+            })
+            ->when($stockFilter === 'in_stock', function ($query) {
+                $query->whereNotNull('stock_confirmed_at');
+            })
             ->latest()
-            ->paginate(10);
+            ->paginate(20)
+            ->withQueryString();
 
-        $today = now()->toDateString();
-        $todayRuns = ProductionRun::whereDate('created_at', $today)->get();
+        [$outputFrom, $outputTo, $outputRange] = $this->resolveDashboardPeriod($request, 'today');
+        $outputRangeOptions = [
+            'today' => 'Today',
+            '7d' => 'Last 7 days',
+            'week' => 'This week',
+            'month' => 'This month',
+            'custom' => 'Custom range',
+        ];
+        $outputPeriodLabel = $outputFrom->isSameDay($outputTo)
+            ? $outputFrom->format('d M Y')
+            : $this->dashboardPeriodLabel($outputFrom, $outputTo, $outputRange);
+        $capacityDays = max(1, (int) $outputFrom->copy()->startOfDay()->diffInDays($outputTo->copy()->startOfDay()) + 1);
 
-        $byLineShift = $todayRuns
-            ->groupBy(fn ($run) => ($run->line ?: 'Unassigned') . '|' . ($run->shift ?: 'All'))
-            ->map(function ($group) {
-                return $group->sum('quantity');
-            });
-
-        // Capacity map keyed in a normalised "line|shift" (lowercase) form so that
-        // free-text input like "Line 1" / "morning" still matches.
-        $lineCapacities = [
+        $lineCapacities = ManufacturingMasterOption::capacityMap() ?? [
             'line 1|morning' => 50000,
             'line 1|evening' => 50000,
             'line 2|morning' => 40000,
             'line 2|evening' => 40000,
         ];
 
-        return view('admin.production.index', compact('runs', 'byLineShift', 'lineCapacities', 'today'));
+        $outputRows = ProductionRun::query()
+            ->select('line')
+            ->selectRaw('SUM(quantity) as qty')
+            ->whereBetween('created_at', [$outputFrom, $outputTo])
+            ->when($warehouseIds !== null, function ($query) use ($warehouseIds) {
+                $query->whereIn('warehouse_id', $warehouseIds);
+            })
+            ->groupBy('line')
+            ->get();
+
+        $qtyByLine = [];
+        foreach ($outputRows as $row) {
+            $qtyByLine[strtolower(trim($row->line ?: 'unassigned'))] = (float) $row->qty;
+        }
+
+        $masterLines = ManufacturingMasterOption::tableReady()
+            ? ManufacturingMasterOption::query()->kind(ManufacturingMasterOption::LINE)->get()
+            : collect();
+
+        if ($masterLines->isEmpty()) {
+            $masterLines = collect([
+                (object) ['name' => 'Line 1', 'capacity' => 50000],
+                (object) ['name' => 'Line 2', 'capacity' => 40000],
+                (object) ['name' => 'Line 3', 'capacity' => null],
+            ]);
+        }
+
+        $lineTones = ['brand', 'blue', 'orange', 'success'];
+        $outputCards = [];
+        $shown = [];
+
+        foreach ($masterLines as $index => $line) {
+            $key = strtolower(trim($line->name));
+            $qty = $qtyByLine[$key] ?? 0;
+            $isMainLine = in_array($key, ['line 1', 'line 2', 'line 3'], true);
+            if (! $isMainLine && $qty <= 0) {
+                continue;
+            }
+
+            $shown[$key] = true;
+            $daily = $line->capacity;
+            if ($daily === null && isset($lineCapacities[$key.'|morning'])) {
+                $daily = $lineCapacities[$key.'|morning'];
+            }
+            $basis = $daily !== null ? $daily * $capacityDays : null;
+            $util = $basis ? ($qty / $basis) * 100 : null;
+            $caption = 'No output';
+            $valueTone = 'neutral';
+
+            if ($qty > 0 && $util !== null) {
+                $caption = number_format($util, 0).'% of capacity';
+                if ($capacityDays > 1) {
+                    $caption .= ' across '.number_format($capacityDays).' days';
+                }
+                $valueTone = $util >= 100 ? 'danger' : ($util < 70 ? 'warning' : 'neutral');
+            } elseif ($qty > 0) {
+                $caption = 'Capacity not set';
+            }
+
+            $outputCards[] = [
+                'label' => $line->name,
+                'numeric' => number_format($qty, 0),
+                'caption' => $caption,
+                'tone' => $lineTones[$index % count($lineTones)],
+                'valueTone' => $valueTone,
+                'icon' => 'production',
+            ];
+        }
+
+        foreach ($qtyByLine as $key => $qty) {
+            if (isset($shown[$key]) || $qty <= 0) {
+                continue;
+            }
+
+            $outputCards[] = [
+                'label' => ucwords($key),
+                'numeric' => number_format($qty, 0),
+                'caption' => 'Capacity not set',
+                'tone' => 'brand',
+                'valueTone' => 'neutral',
+                'icon' => 'production',
+            ];
+        }
+
+        $statsQuery = ProductionRun::query()
+            ->when($warehouseIds !== null, function ($query) use ($warehouseIds) {
+                $query->whereIn('warehouse_id', $warehouseIds);
+            });
+
+        $productionStats = [
+            'total' => (clone $statsQuery)->count(),
+            'pending_qc' => (clone $statsQuery)
+                ->where('status', '!=', 'cancelled')
+                ->where(function ($query) {
+                    $query->whereNull('qc_status')->orWhere('qc_status', 'pending');
+                })
+                ->count(),
+            'approved' => (clone $statsQuery)->whereIn('qc_status', ['approved', 'partial'])->count(),
+            'awaiting_stock' => (clone $statsQuery)
+                ->whereIn('qc_status', ['approved', 'partial'])
+                ->whereNull('stock_confirmed_at')
+                ->count(),
+            'stock' => (clone $statsQuery)->whereNotNull('stock_confirmed_at')->count(),
+        ];
+
+        return view('admin.production.index', compact(
+            'runs',
+            'outputCards',
+            'outputFrom',
+            'outputTo',
+            'outputRange',
+            'outputRangeOptions',
+            'outputPeriodLabel',
+            'productionStats',
+            'stockFilter'
+        ));
     }
 
     /**
@@ -290,6 +431,9 @@ class ProductionController extends Controller
             ])->values()->all())
             ->all();
 
+        $lineChoices = ManufacturingMasterOption::choices(ManufacturingMasterOption::LINE, $prefill['line'] ?? null);
+        $shiftChoices = ManufacturingMasterOption::choices(ManufacturingMasterOption::SHIFT, $prefill['shift'] ?? null);
+
         $formState = [
             'products' => $products->map(fn (Product $product) => [
                 'id' => $product->id,
@@ -309,8 +453,8 @@ class ProductionController extends Controller
             'selectedProductId' => (string) old('product_id', $prefillProductId ?? ''),
             'quantity' => old('quantity', $prefill['quantity'] ?? ''),
             'warehouseId' => old('warehouse_id', $prefill['warehouse_id'] ?? $defaultWarehouseId),
-            'line' => old('line', $prefill['line'] ?? 'Line 1'),
-            'shift' => old('shift', $prefill['shift'] ?? 'Morning'),
+            'line' => old('line', $prefill['line'] ?? ($lineChoices[0] ?? 'Line 1')),
+            'shift' => old('shift', $prefill['shift'] ?? ($shiftChoices[0] ?? 'Morning')),
             'supervisorId' => old('supervisor_id', $prefill['supervisor_id'] ?? ''),
             'status' => old('status', $prefill['status'] ?? 'confirmed'),
             'notes' => old('notes', $prefill['notes'] ?? ''),
@@ -330,6 +474,9 @@ class ProductionController extends Controller
             'materialRequirements' => $materialRequirements,
             'warehouseStock' => $warehouseStock,
             'warehouseNames' => $warehouses->pluck('name', 'id'),
+            'productUoms' => $products->mapWithKeys(fn (Product $product) => [
+                (string) $product->id => $product->uom ?: 'unit',
+            ])->all(),
             'bomCatalog' => $bomCatalog,
             'openBatchesByProduct' => $openBatchesByProduct,
             'defaultWarehouseId' => $defaultWarehouseId ?? '',
@@ -354,6 +501,8 @@ class ProductionController extends Controller
             'openBatchesByProduct' => $openBatchesByProduct,
             'formState'            => $formState,
             'productionWidgets'    => $productionWidgets,
+            'lineChoices'          => $lineChoices,
+            'shiftChoices'         => $shiftChoices,
         ]);
     }
 
@@ -361,7 +510,11 @@ class ProductionController extends Controller
     {
         $this->ensureWarehouseAccess($production->warehouse_id);
         $production->load('product', 'batch', 'warehouse');
-        return view('admin.production.edit', ['run' => $production]);
+        return view('admin.production.edit', [
+            'run' => $production,
+            'lineChoices' => ManufacturingMasterOption::choices(ManufacturingMasterOption::LINE, $production->line),
+            'shiftChoices' => ManufacturingMasterOption::choices(ManufacturingMasterOption::SHIFT, $production->shift),
+        ]);
     }
 
     public function show(ProductionRun $production)
@@ -426,31 +579,69 @@ class ProductionController extends Controller
                 ->first();
         }
 
+        $materialShortage = null;
+        if (! $production->stock_confirmed_at && (int) $production->quantity > 0) {
+            $materialShortage = $this->materialShortageMessage($this->materialAvailability(
+                (int) $production->product_id,
+                (float) $production->quantity,
+                $production->warehouse_id ? (int) $production->warehouse_id : null
+            ));
+        }
+
         return view('admin.production.show', [
             'run'                => $production,
             'bom'                => $bom,
             'stockEntry'         => $stockEntry,
             'estimatedUnitCost'  => $estimatedUnitCost,
             'estimatedTotalCost' => $estimatedTotalCost,
+            'materialShortage'   => $materialShortage,
         ]);
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private function lineShiftRules(?string $currentLine = null, ?string $currentShift = null): array
+    {
+        $lines = ManufacturingMasterOption::names(ManufacturingMasterOption::LINE);
+        $shifts = ManufacturingMasterOption::names(ManufacturingMasterOption::SHIFT);
+        $lineRule = ['nullable', 'string', 'max:100'];
+        $shiftRule = ['nullable', 'string', 'max:100'];
+
+        if ($lines !== []) {
+            if ($currentLine) {
+                $lines[] = $currentLine;
+            }
+            $lineRule[] = Rule::in(array_values(array_unique($lines)));
+        }
+
+        if ($shifts !== []) {
+            if ($currentShift) {
+                $shifts[] = $currentShift;
+            }
+            $shiftRule[] = Rule::in(array_values(array_unique($shifts)));
+        }
+
+        return [
+            'line' => $lineRule,
+            'shift' => $shiftRule,
+        ];
     }
 
     public function store(Request $request)
     {
-        $data = $request->validate([
+        $data = $request->validate(array_merge($this->lineShiftRules(), [
             'order_number' => 'nullable|string|max:255',
             'product_id' => 'required|exists:products,id',
             'batch_id' => 'nullable|exists:batches,id',
             'batch_mode' => 'nullable|in:auto,existing',
             'warehouse_id' => 'nullable|exists:warehouses,id',
-            'line' => 'nullable|string',
-            'shift' => 'nullable|string',
             'quantity' => 'required|integer|min:1',
             'notes' => 'nullable|string',
             'status' => 'nullable|string|max:50',
             'supervisor_id' => 'nullable|exists:employees,id',
             'materials_reserved' => 'nullable|string',
-        ]);
+        ]));
 
         $this->ensureWarehouseAccess($data['warehouse_id'] ?? null);
 
@@ -459,6 +650,17 @@ class ProductionController extends Controller
         if (! ManufacturingFlow::productHasActiveBom((int) $product->id)) {
             throw ValidationException::withMessages([
                 'product_id' => 'This product has no active BOM. Set up and activate a recipe first.',
+            ]);
+        }
+
+        $warehouseId = isset($data['warehouse_id']) && $data['warehouse_id'] !== ''
+            ? (int) $data['warehouse_id']
+            : null;
+        $availability = $this->materialAvailability((int) $product->id, (float) $data['quantity'], $warehouseId);
+        $shortage = $this->materialShortageMessage($availability);
+        if ($shortage !== null) {
+            throw ValidationException::withMessages([
+                ! empty($availability['needs_warehouse']) ? 'warehouse_id' : 'quantity' => $shortage,
             ]);
         }
 
@@ -473,7 +675,7 @@ class ProductionController extends Controller
                 ]);
             }
         } else {
-            $batch = BatchFactory::createForProduction($product);
+            $batch = BatchFactory::createForProduction($product, now(), $data['line'] ?? null);
             $data['batch_id'] = $batch->id;
         }
 
@@ -499,14 +701,12 @@ class ProductionController extends Controller
         $this->ensureWarehouseAccess($production->warehouse_id);
         $user = auth()->user();
 
-        $rules = [
-            'line' => 'nullable|string',
-            'shift' => 'nullable|string',
+        $rules = array_merge($this->lineShiftRules($production->line, $production->shift), [
             'notes' => 'nullable|string',
             'status' => 'nullable|string|max:50',
             'supervisor_id' => 'nullable|exists:employees,id',
             'materials_reserved' => 'nullable|string',
-        ];
+        ]);
 
         // Only admin/super admin and QC officer can change QC status
         if ($user?->hasAnyRole(['admin', 'super_admin', 'qc_officer'])) {
@@ -560,7 +760,7 @@ class ProductionController extends Controller
         }
 
         $data = $request->validate([
-            'qc_decision' => 'required|in:approve_all,partial,reject_all',
+            'qc_decision' => ['required', Rule::in(ManufacturingMasterOption::qcDecisions()->pluck('code')->filter()->unique()->all() ?: ['approve_all', 'partial', 'reject_all'])],
             'qc_passed_quantity' => 'nullable|integer|min:0|max:' . max(0, (int) $production->quantity),
             'qc_rejected_quantity' => 'nullable|integer|min:0|max:' . max(0, (int) $production->quantity),
             'qc_notes' => 'nullable|string|max:2000',
@@ -728,6 +928,106 @@ class ProductionController extends Controller
             ->with('status', 'Stock confirmed and posted to warehouse.');
     }
 
+    /**
+     * Component stock is checked when a run is saved. Warehouse confirmation
+     * still refuses to post finished goods the materials cannot cover.
+     *
+     * @return array{shortages: array<int, array{name: string, required: float, available: float, uom: string, warehouse: string}>, max_quantity: int|null, finished_uom: string, needs_warehouse: bool}
+     */
+    protected function materialAvailability(int $productId, float $quantity, ?int $warehouseId): array
+    {
+        $bom = BillOfMaterial::where('product_id', $productId)
+            ->where('is_active', true)
+            ->orderByDesc('id')
+            ->with(['items.component'])
+            ->first();
+
+        $finishedUom = Product::query()->whereKey($productId)->value('uom') ?: 'unit';
+        $empty = [
+            'shortages' => [],
+            'max_quantity' => null,
+            'finished_uom' => $finishedUom,
+            'needs_warehouse' => false,
+        ];
+
+        if (! $bom || $bom->items->isEmpty()) {
+            return $empty;
+        }
+
+        $warehouseName = $warehouseId
+            ? (Warehouse::query()->whereKey($warehouseId)->value('name') ?: ('Warehouse #'.$warehouseId))
+            : null;
+        $shortages = [];
+        $maxQuantity = null;
+        $tracksStock = false;
+
+        foreach ($bom->items as $item) {
+            $component = $item->component;
+            $perUnit = (float) $item->quantity;
+            if ($perUnit <= 0 || ! $component || ! $component->isStockTracked()) {
+                continue;
+            }
+
+            $tracksStock = true;
+            if (! $warehouseId) {
+                continue;
+            }
+
+            $required = $perUnit * $quantity;
+            $available = (float) StockEntry::query()
+                ->where('warehouse_id', $warehouseId)
+                ->where('product_id', $component->id)
+                ->where('status', 'available')
+                ->sum('quantity');
+            $canBuild = (int) floor($available / $perUnit);
+            $maxQuantity = $maxQuantity === null ? $canBuild : min($maxQuantity, $canBuild);
+
+            if ($available + 0.00001 < $required) {
+                $shortages[] = [
+                    'name' => $component->name ?: ('#'.$component->id),
+                    'required' => $required,
+                    'available' => $available,
+                    'uom' => trim((string) ($component->uom ?: $item->unit)),
+                    'warehouse' => $warehouseName,
+                ];
+            }
+        }
+
+        return [
+            'shortages' => $shortages,
+            'max_quantity' => $maxQuantity,
+            'finished_uom' => $finishedUom,
+            'needs_warehouse' => $tracksStock && ! $warehouseId,
+        ];
+    }
+
+    protected function materialShortageMessage(array $availability): ?string
+    {
+        if (! empty($availability['needs_warehouse'])) {
+            return 'Choose the warehouse that will issue the materials. That stock is checked when the run is saved.';
+        }
+
+        if (($availability['shortages'] ?? []) === []) {
+            return null;
+        }
+
+        $lines = [];
+        foreach ($availability['shortages'] as $row) {
+            $uom = $row['uom'] !== '' ? ' '.$row['uom'] : '';
+            $lines[] = $row['warehouse']
+                .' has '.number_format($row['available'], 2).$uom
+                .' of '.$row['name']
+                .'. This run needs '.number_format($row['required'], 2).$uom.'.';
+        }
+
+        $max = (int) ($availability['max_quantity'] ?? 0);
+        $finishedUom = $availability['finished_uom'] ?: 'unit';
+        $finishedLabel = $max === 1 || str_ends_with($finishedUom, 's') ? $finishedUom : $finishedUom.'s';
+        $lines[] = 'You can plan up to '.number_format($max).' '.$finishedLabel.'.';
+
+        return implode(' ', $lines);
+    }
+
     protected function ensureWarehouseAccess($warehouseId): void
     {
         if ($warehouseId === null) {
@@ -815,19 +1115,30 @@ class ProductionController extends Controller
                     ?? ('Warehouse #' . $run->warehouse_id);
                 $uom = $component?->uom ? ' ' . $component->uom : '';
 
+                $canBuild = (float) $item->quantity > 0
+                    ? (int) floor($available / (float) $item->quantity)
+                    : 0;
+                $finishedUom = $run->product?->uom ?: 'unit';
+                $finishedLabel = $canBuild === 1 || str_ends_with($finishedUom, 's')
+                    ? $finishedUom
+                    : $finishedUom.'s';
+
                 throw ValidationException::withMessages([
                     'materials' => [
-                        'Insufficient available stock for component '
-                        . ($component->name ?? ('#' . $item->component_product_id))
-                        . ' in '
-                        . $warehouseName
-                        . '. Required '
-                        . number_format($totalRequired, 2)
-                        . $uom
-                        . ', available '
+                        $warehouseName
+                        . ' has '
                         . number_format($available, 2)
                         . $uom
-                        . '. Receive or transfer more stock before confirming production.',
+                        . ' of '
+                        . ($component->name ?? ('#' . $item->component_product_id))
+                        . '. This run needs '
+                        . number_format($totalRequired, 2)
+                        . $uom
+                        . '. You can plan up to '
+                        . number_format($canBuild)
+                        . ' '
+                        . $finishedLabel
+                        . '.',
                     ],
                 ]);
             }

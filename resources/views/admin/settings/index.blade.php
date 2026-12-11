@@ -33,6 +33,28 @@
         'textDark' => old('text_color_dark', $settings['text_color_dark']),
         'defaultTextLight' => $defaultThemeColors['textLight'],
         'defaultTextDark' => $defaultThemeColors['textDark'],
+        'canvasLight' => old('canvas_color_light', $settings['canvas_color_light']),
+        'cardLight' => old('card_color_light', $settings['card_color_light']),
+        'mutedLight' => old('muted_color_light', $settings['muted_color_light']),
+        'borderLight' => old('border_color_light', $settings['border_color_light']),
+        'canvasDark' => old('canvas_color_dark', $settings['canvas_color_dark']),
+        'cardDark' => old('card_color_dark', $settings['card_color_dark']),
+        'mutedDark' => old('muted_color_dark', $settings['muted_color_dark']),
+        'borderDark' => old('border_color_dark', $settings['border_color_dark']),
+        'success' => old('status_success_color', $settings['status_success_color']),
+        'warning' => old('status_warning_color', $settings['status_warning_color']),
+        'danger' => old('status_danger_color', $settings['status_danger_color']),
+        'defaultCanvasLight' => $defaultThemeColors['canvas_color_light'],
+        'defaultCardLight' => $defaultThemeColors['card_color_light'],
+        'defaultMutedLight' => $defaultThemeColors['muted_color_light'],
+        'defaultBorderLight' => $defaultThemeColors['border_color_light'],
+        'defaultCanvasDark' => $defaultThemeColors['canvas_color_dark'],
+        'defaultCardDark' => $defaultThemeColors['card_color_dark'],
+        'defaultMutedDark' => $defaultThemeColors['muted_color_dark'],
+        'defaultBorderDark' => $defaultThemeColors['border_color_dark'],
+        'defaultSuccess' => $defaultThemeColors['status_success_color'],
+        'defaultWarning' => $defaultThemeColors['status_warning_color'],
+        'defaultDanger' => $defaultThemeColors['status_danger_color'],
         'currencyCode' => old('currency_code', $settings['currency_code']),
         'currencySymbol' => old('currency_symbol', $settings['currency_symbol']),
         'currencySymbols' => [
@@ -75,7 +97,10 @@
     $tabErrorMap = [
         'brand' => ['brand_name', 'company_name', 'company_email', 'company_phone', 'company_address', 'company_bank_account_name', 'company_bank_account_number', 'company_bank_name', 'company_bank_branch', 'company_bank_routing', 'invoice_signatory_name', 'invoice_signatory_title', 'company_logo', 'remove_logo', 'header_notice_enabled', 'header_notice_message', 'header_notice_type', 'header_notice_link'],
         'currency' => ['currency_code', 'currency_symbol'],
-        'colors' => ['brand_primary_color', 'brand_secondary_color', 'text_color_light', 'text_color_dark', 'default_theme_mode'],
+        'colors' => array_merge(
+            ['brand_primary_color', 'brand_secondary_color', 'text_color_light', 'text_color_dark', 'default_theme_mode'],
+            array_keys(\App\Helpers\SystemSettings::appearanceDefaults())
+        ),
         'sms' => ['sms_provider', 'sms_base_url', 'sms_api_key', 'sms_api_secret', 'sms_sender_id'],
         'smtp' => ['smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_username', 'smtp_password', 'mail_from_address', 'mail_from_name'],
         'database' => ['backup', 'backup_file', 'filename', 'confirm_restore', 'restore', 'restore_after_import'],
@@ -105,6 +130,28 @@
         textDark: @js($settingsPageState['textDark']),
         defaultTextLight: @js($settingsPageState['defaultTextLight']),
         defaultTextDark: @js($settingsPageState['defaultTextDark']),
+        canvasLight: @js($settingsPageState['canvasLight']),
+        cardLight: @js($settingsPageState['cardLight']),
+        mutedLight: @js($settingsPageState['mutedLight']),
+        borderLight: @js($settingsPageState['borderLight']),
+        canvasDark: @js($settingsPageState['canvasDark']),
+        cardDark: @js($settingsPageState['cardDark']),
+        mutedDark: @js($settingsPageState['mutedDark']),
+        borderDark: @js($settingsPageState['borderDark']),
+        success: @js($settingsPageState['success']),
+        warning: @js($settingsPageState['warning']),
+        danger: @js($settingsPageState['danger']),
+        defaultCanvasLight: @js($settingsPageState['defaultCanvasLight']),
+        defaultCardLight: @js($settingsPageState['defaultCardLight']),
+        defaultMutedLight: @js($settingsPageState['defaultMutedLight']),
+        defaultBorderLight: @js($settingsPageState['defaultBorderLight']),
+        defaultCanvasDark: @js($settingsPageState['defaultCanvasDark']),
+        defaultCardDark: @js($settingsPageState['defaultCardDark']),
+        defaultMutedDark: @js($settingsPageState['defaultMutedDark']),
+        defaultBorderDark: @js($settingsPageState['defaultBorderDark']),
+        defaultSuccess: @js($settingsPageState['defaultSuccess']),
+        defaultWarning: @js($settingsPageState['defaultWarning']),
+        defaultDanger: @js($settingsPageState['defaultDanger']),
         currencyCode: @js($settingsPageState['currencyCode']),
         currencySymbol: @js($settingsPageState['currencySymbol']),
         currencySymbols: @js($settingsPageState['currencySymbols']),
@@ -113,6 +160,17 @@
             this.secondary = this.defaultSecondary;
             this.textLight = this.defaultTextLight;
             this.textDark = this.defaultTextDark;
+            this.canvasLight = this.defaultCanvasLight;
+            this.cardLight = this.defaultCardLight;
+            this.mutedLight = this.defaultMutedLight;
+            this.borderLight = this.defaultBorderLight;
+            this.canvasDark = this.defaultCanvasDark;
+            this.cardDark = this.defaultCardDark;
+            this.mutedDark = this.defaultMutedDark;
+            this.borderDark = this.defaultBorderDark;
+            this.success = this.defaultSuccess;
+            this.warning = this.defaultWarning;
+            this.danger = this.defaultDanger;
         },
         syncCurrencySymbol() {
             const mapped = this.currencySymbols[this.currencyCode];
@@ -427,110 +485,98 @@
         </div>
 
         <div x-show="activeTab === 'colors'" x-cloak class="space-y-6">
+            @php
+                $themeFields = [
+                    'Light' => [
+                        ['canvas_color_light', 'Page', 'canvasLight'],
+                        ['card_color_light', 'Card', 'cardLight'],
+                        ['text_color_light', 'Text', 'textLight'],
+                        ['muted_color_light', 'Muted text', 'mutedLight'],
+                        ['border_color_light', 'Border', 'borderLight'],
+                    ],
+                    'Dark' => [
+                        ['canvas_color_dark', 'Page', 'canvasDark'],
+                        ['card_color_dark', 'Card', 'cardDark'],
+                        ['text_color_dark', 'Text', 'textDark'],
+                        ['muted_color_dark', 'Muted text', 'mutedDark'],
+                        ['border_color_dark', 'Border', 'borderDark'],
+                    ],
+                    'Brand' => [
+                        ['brand_primary_color', 'Primary', 'primary'],
+                        ['brand_secondary_color', 'Hover', 'secondary'],
+                    ],
+                    'Status' => [
+                        ['status_success_color', 'Success', 'success'],
+                        ['status_warning_color', 'Warning', 'warning'],
+                        ['status_danger_color', 'Danger', 'danger'],
+                    ],
+                ];
+            @endphp
             <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
                 <div class="mb-5 flex items-start justify-between gap-4">
                     <div>
-                        <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Visual identity</h2>
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Saf brand palette — purple accent, cream canvas, fresh green success, orange urgency.</p>
+                        <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Theme</h2>
+                        <p class="mt-1 max-w-2xl text-xs text-gray-500 dark:text-gray-400">These colors drive the page, cards, buttons, and status marks in both light and dark. Type sizes stay fixed. Save to apply them across Saf. Printed invoices use the primary color.</p>
                     </div>
                     <button type="button"
                             @click="resetThemeColors()"
                             class="inline-flex shrink-0 items-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-brand-400 hover:text-brand-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:border-brand-500 dark:hover:text-brand-300">
-                        Reset Saf brand palette
+                        Reset Saf theme
                     </button>
                 </div>
 
-                <div class="mb-5 grid gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 text-xs dark:border-gray-800 dark:bg-gray-900/60 md:grid-cols-4">
-                    <div><span class="font-semibold text-gray-700 dark:text-gray-300">Primary</span><br><span class="text-gray-500">#5F4BFF → #4D39E6</span></div>
-                    <div><span class="font-semibold text-gray-700 dark:text-gray-300">Surfaces</span><br><span class="text-gray-500">#FAF7F2 cream · #0E0F14 dark</span></div>
-                    <div><span class="font-semibold text-gray-700 dark:text-gray-300">Accents</span><br><span class="text-gray-500">Lavender #E9E4FF · Blue #D6E6FF · Gray #94A3B8</span></div>
-                    <div><span class="font-semibold text-gray-700 dark:text-gray-300">Status</span><br><span class="text-success-600">Green #22B573</span> · <span class="text-warning-600">Orange #FF8A24</span> · <span class="text-error-600">Red #EF4444</span></div>
-                </div>
+                <div class="space-y-6">
+                    @foreach($themeFields as $group => $fields)
+                        <div>
+                            <h3 class="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ $group }}</h3>
+                            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                                @foreach($fields as [$name, $label, $model])
+                                    <div>
+                                        <label class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ $label }}</label>
+                                        <div class="flex items-center gap-3 rounded-xl border border-gray-200 px-3 py-3 dark:border-gray-700">
+                                            <input type="color" name="{{ $name }}" x-model="{{ $model }}" class="h-11 w-14 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
+                                            <input type="text" x-model="{{ $model }}" class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm uppercase text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white" />
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
 
-                    <div class="space-y-5">
-                    <div class="grid gap-4 md:grid-cols-2">
-                        <div>
-                            <label class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Primary color</label>
-                            <div class="flex items-center gap-3 rounded-xl border border-gray-200 px-3 py-3 dark:border-gray-700">
-                                <input type="color" name="brand_primary_color" x-model="primary" value="{{ old('brand_primary_color', $settings['brand_primary_color']) }}" class="h-11 w-14 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
-                                <input type="text" x-model="primary"
-                                       class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm uppercase text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white" />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Secondary color</label>
-                            <div class="flex items-center gap-3 rounded-xl border border-gray-200 px-3 py-3 dark:border-gray-700">
-                                <input type="color" name="brand_secondary_color" x-model="secondary" value="{{ old('brand_secondary_color', $settings['brand_secondary_color']) }}" class="h-11 w-14 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
-                                <input type="text" x-model="secondary"
-                                       class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm uppercase text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white" />
-                            </div>
-                        </div>
-                        <div>
-                            <label class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Light mode text</label>
-                            <div class="flex items-center gap-3 rounded-xl border border-gray-200 px-3 py-3 dark:border-gray-700">
-                                <input type="color" name="text_color_light" x-model="textLight" value="{{ old('text_color_light', $settings['text_color_light']) }}" class="h-11 w-14 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
-                                <input type="text" x-model="textLight"
-                                       class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm uppercase text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white" />
-                            </div>
-                        </div>
-                        <div>
-                            <label class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Dark mode text</label>
-                            <div class="flex items-center gap-3 rounded-xl border border-gray-200 px-3 py-3 dark:border-gray-700">
-                                <input type="color" name="text_color_dark" x-model="textDark" value="{{ old('text_color_dark', $settings['text_color_dark']) }}" class="h-11 w-14 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
-                                <input type="text" x-model="textDark"
-                                       class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm uppercase text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white" />
-                            </div>
-                        </div>
-                        <div class="md:col-span-2">
-                            <label class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Default theme</label>
-                            <select name="default_theme_mode"
-                                    class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                                @php $selectedThemeMode = old('default_theme_mode', $settings['default_theme_mode']); @endphp
-                                <option value="dark" @selected($selectedThemeMode === 'dark')>Dark</option>
-                                <option value="light" @selected($selectedThemeMode === 'light')>Light</option>
-                                <option value="system" @selected($selectedThemeMode === 'system')>Follow device</option>
-                            </select>
-                            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Used when the current browser has no saved theme preference yet.</p>
-                        </div>
+                    <div>
+                        <label class="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Default theme</label>
+                        <select name="default_theme_mode"
+                                class="w-full max-w-md rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                            @php $selectedThemeMode = old('default_theme_mode', $settings['default_theme_mode']); @endphp
+                            <option value="dark" @selected($selectedThemeMode === 'dark')>Dark</option>
+                            <option value="light" @selected($selectedThemeMode === 'light')>Light</option>
+                            <option value="system" @selected($selectedThemeMode === 'system')>Follow device</option>
+                        </select>
+                        <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Used when this browser has not chosen a theme yet.</p>
                     </div>
 
-                    <div class="rounded-2xl border border-gray-200 p-5 dark:border-gray-700">
-                        <div class="mb-4 flex items-center justify-between">
-                            <div>
-                                <div class="text-sm font-semibold text-gray-900 dark:text-white">Live preview</div>
-                                <div class="text-xs text-gray-500 dark:text-gray-400">Preview updates before you save.</div>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <span class="h-3 w-3 rounded-full border border-white/40" :style="{ backgroundColor: primary }"></span>
-                                <span class="h-3 w-3 rounded-full border border-white/40" :style="{ backgroundColor: secondary }"></span>
+                    <div class="grid gap-4 md:grid-cols-2">
+                        <div class="rounded-2xl border p-4" :style="{ background: canvasLight, color: textLight, borderColor: borderLight }">
+                            <div class="text-xs font-semibold uppercase tracking-wide" :style="{ color: mutedLight }">Light</div>
+                            <div class="mt-3 rounded-xl border p-4" :style="{ background: cardLight, color: textLight, borderColor: borderLight }">
+                                <div class="text-sm font-semibold">Card title</div>
+                                <div class="mt-1 text-xs" :style="{ color: mutedLight }">Caption and hints use muted text.</div>
+                                <button type="button" class="mt-3 rounded-lg px-3 py-2 text-xs font-semibold text-white" :style="{ background: primary }">Primary</button>
                             </div>
                         </div>
-
-                        <div class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700">
-                            <div class="flex items-center justify-between px-4 py-4 text-white"
-                                 :style="{ background: `linear-gradient(135deg, ${primary}, ${secondary})` }">
-                                <div class="flex items-center gap-3">
-                                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/18 text-sm font-semibold">
-                                        {{ $brandPreviewInitials }}
-                                    </div>
-                                    <div>
-                                        <div class="text-sm font-semibold">{{ $brandPreviewName }}</div>
-                                        <div class="text-xs text-white/80">Admin navigation and dashboards</div>
-                                    </div>
-                                </div>
-                                <button type="button" class="rounded-lg bg-white/16 px-3 py-2 text-xs font-semibold">Action</button>
-                            </div>
-                            <div class="grid gap-3 bg-gray-50 p-4 dark:bg-gray-950/40">
-                                <div class="rounded-xl bg-white p-4 shadow-theme-xs dark:bg-gray-900">
-                                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Sidebar active item</div>
-                                    <div class="mt-3 inline-flex items-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white"
-                                         :style="{ background: `linear-gradient(135deg, ${primary}, ${secondary})` }">
-                                        Settings
-                                    </div>
-                                </div>
+                        <div class="rounded-2xl border p-4" :style="{ background: canvasDark, color: textDark, borderColor: borderDark }">
+                            <div class="text-xs font-semibold uppercase tracking-wide" :style="{ color: mutedDark }">Dark</div>
+                            <div class="mt-3 rounded-xl border p-4" :style="{ background: cardDark, color: textDark, borderColor: borderDark }">
+                                <div class="text-sm font-semibold">Card title</div>
+                                <div class="mt-1 text-xs" :style="{ color: mutedDark }">Caption and hints use muted text.</div>
+                                <button type="button" class="mt-3 rounded-lg px-3 py-2 text-xs font-semibold text-white" :style="{ background: primary }">Primary</button>
                             </div>
                         </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2 text-xs font-semibold text-white">
+                        <span class="rounded-full px-3 py-1" :style="{ background: success }">Success</span>
+                        <span class="rounded-full px-3 py-1" :style="{ background: warning }">Warning</span>
+                        <span class="rounded-full px-3 py-1" :style="{ background: danger }">Danger</span>
                     </div>
                 </div>
             </section>

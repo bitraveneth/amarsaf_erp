@@ -43,7 +43,7 @@
                 const html = document.documentElement;
                 const body = document.body;
                 const lightBg = '#FAF7F2';
-                const darkBg = '#0E0F14';
+                const darkBg = @json(\App\Helpers\SystemSettings::appearanceColor('canvas_color_dark'));
 
                 if (theme === 'dark') {
                     html.classList.add('dark');
@@ -105,14 +105,8 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
-    @if(!empty($brandThemeVariables))
-        <style>
-            :root {
-                @foreach($brandThemeVariables as $variable => $value)
-                    {{ $variable }}: {{ $value }};
-                @endforeach
-            }
-        </style>
+    @if(!empty($brandThemeCss))
+        <style>{!! $brandThemeCss !!}</style>
     @endif
 
     @stack('styles')
@@ -308,7 +302,7 @@
 
         <div class="print-main min-w-0 w-full overflow-x-clip flex-1 transition-all duration-300 ease-in-out"
              :class="{
-                'xl:ml-[290px]': $store.sidebar.isExpanded,
+                'xl:ml-[340px]': $store.sidebar.isExpanded,
                 'xl:ml-[90px]': !$store.sidebar.isExpanded,
                 'ml-0': $store.sidebar.isMobileOpen
              }">
@@ -553,6 +547,165 @@
     </div>
 
     @stack('scripts')
+
+    <div id="erp-confirm" class="erp-confirm" hidden>
+        <button type="button" class="erp-confirm__backdrop" data-erp-confirm-cancel tabindex="-1" aria-label="Close"></button>
+        <div class="erp-confirm__panel" role="alertdialog" aria-modal="true" aria-labelledby="erp-confirm-title" aria-describedby="erp-confirm-message">
+            <div class="erp-confirm__icon" aria-hidden="true">
+                <svg class="erp-confirm__glyph erp-confirm__glyph--positive" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                <svg class="erp-confirm__glyph erp-confirm__glyph--danger" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                </svg>
+            </div>
+            <h2 id="erp-confirm-title" class="erp-confirm__title" data-erp-confirm-title>Please confirm</h2>
+            <p id="erp-confirm-message" class="erp-confirm__message" data-erp-confirm-message></p>
+            <div class="erp-confirm__actions">
+                <button type="button" class="erp-btn-secondary" data-erp-confirm-cancel data-erp-confirm-dismiss>Cancel</button>
+                <button type="button" class="erp-confirm__go" data-erp-confirm-ok>Confirm</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var root = document.getElementById('erp-confirm');
+            if (!root || root.dataset.ready === '1') return;
+            document.body.appendChild(root);
+            root.dataset.ready = '1';
+
+            var titleEl = root.querySelector('[data-erp-confirm-title]');
+            var messageEl = root.querySelector('[data-erp-confirm-message]');
+            var okBtn = root.querySelector('[data-erp-confirm-ok]');
+            var dismissBtn = root.querySelector('[data-erp-confirm-dismiss]');
+            var pending = null;
+            var lastFocus = null;
+
+            function decodeMessage(value) {
+                return value
+                    .replace(/\\n/g, '\n')
+                    .replace(/\\'/g, "'")
+                    .replace(/\\"/g, '"')
+                    .replace(/&quot;/g, '"')
+                    .replace(/&#039;/g, "'")
+                    .replace(/&amp;/g, '&')
+                    .replace(/&lt;/g, '<')
+                    .replace(/&gt;/g, '>');
+            }
+
+            function plan(message, options) {
+                var text = String(message || '').trim();
+                var lower = text.toLowerCase();
+                var notice = Boolean(options && options.notice);
+                var forced = options && options.tone;
+                var danger = forced
+                    ? forced === 'danger'
+                    : /delete|remove|reverse|write off|cancel|overwrite|restore|clear all|cannot be undone|permanently|unsaved/.test(lower);
+                var tone = notice ? 'positive' : (danger ? 'danger' : 'positive');
+                var title = tone === 'danger' ? 'Are you sure?' : 'Please confirm';
+                var ok = tone === 'danger' ? 'Continue' : 'Confirm';
+
+                if (notice) {
+                    title = 'Notice';
+                    ok = 'OK';
+                } else if (lower.indexOf('mark') !== -1 && lower.indexOf('paid') !== -1) {
+                    title = 'Mark as paid';
+                    ok = 'Mark paid';
+                } else if (lower.indexOf('confirm stock') !== -1 || lower.indexOf('confirm receipt') !== -1) {
+                    title = 'Receive stock';
+                    ok = 'Confirm';
+                } else if (lower.indexOf('write off') !== -1) {
+                    title = 'Write this off?';
+                    ok = 'Write off';
+                } else if (lower.indexOf('reverse') !== -1) {
+                    title = 'Reverse this?';
+                    ok = 'Reverse';
+                } else if (lower.indexOf('restore') !== -1) {
+                    title = 'Restore backup?';
+                    ok = 'Restore';
+                } else if (lower.indexOf('clear all') !== -1) {
+                    title = 'Clear stock?';
+                    ok = 'Clear';
+                } else if (lower.indexOf('unsaved') !== -1) {
+                    title = 'Leave this page?';
+                    ok = 'Leave';
+                } else if (lower.indexOf('cancel') !== -1) {
+                    title = 'Cancel this?';
+                    ok = 'Cancel it';
+                } else if (lower.indexOf('delete') !== -1 || lower.indexOf('remove') !== -1) {
+                    title = 'Delete this?';
+                    ok = 'Delete';
+                }
+
+                if (options && options.title) title = options.title;
+                if (options && options.ok) ok = options.ok;
+
+                return { text: text, tone: tone, title: title, ok: ok, notice: notice };
+            }
+
+            function closeDialog(result) {
+                if (!pending) return;
+                var resolve = pending;
+                pending = null;
+                root.hidden = true;
+                document.body.classList.remove('erp-confirm-open');
+                resolve(result);
+                if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
+            }
+
+            window.erpConfirm = function (message, options) {
+                var view = plan(message, options || {});
+                if (pending) closeDialog(false);
+                titleEl.textContent = view.title;
+                messageEl.textContent = view.text;
+                okBtn.textContent = view.ok;
+                root.dataset.tone = view.tone;
+                root.classList.toggle('is-notice', view.notice);
+                lastFocus = document.activeElement;
+                root.hidden = false;
+                document.body.classList.add('erp-confirm-open');
+                (view.notice || view.tone === 'positive' ? okBtn : dismissBtn).focus();
+                return new Promise(function (resolve) {
+                    pending = resolve;
+                });
+            };
+
+            window.alert = function (message) {
+                window.erpConfirm(message, { notice: true });
+            };
+
+            okBtn.addEventListener('click', function () { closeDialog(true); });
+            root.querySelectorAll('[data-erp-confirm-cancel]').forEach(function (button) {
+                button.addEventListener('click', function () { closeDialog(false); });
+            });
+            document.addEventListener('keydown', function (event) {
+                if (root.hidden) return;
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeDialog(false);
+                }
+            });
+
+            document.addEventListener('submit', function (event) {
+                var form = event.target;
+                if (!(form instanceof HTMLFormElement)) return;
+                var attr = form.getAttribute('onsubmit') || '';
+                if (attr.indexOf('confirm(') === -1) return;
+                var match = attr.match(/confirm\(\s*(['"])([\s\S]*?)\1\s*\)/);
+                if (!match) return;
+                event.preventDefault();
+                event.stopPropagation();
+                window.erpConfirm(decodeMessage(match[2])).then(function (ok) {
+                    if (!ok) return;
+                    var saved = form.getAttribute('onsubmit');
+                    form.removeAttribute('onsubmit');
+                    if (typeof form.requestSubmit === 'function') form.requestSubmit();
+                    else form.submit();
+                    if (saved) form.setAttribute('onsubmit', saved);
+                });
+            }, true);
+        })();
+    </script>
 
 </body>
 </html>

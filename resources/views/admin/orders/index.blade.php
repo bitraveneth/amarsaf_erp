@@ -9,7 +9,22 @@
         ['value' => 'all', 'label' => 'All orders'],
         ['value' => 'sales', 'label' => 'Sales orders'],
         ['value' => 'return', 'label' => 'Return orders'],
+        ['value' => 'agent', 'label' => 'Agent orders'],
+        ['value' => 'client', 'label' => 'Client orders'],
     ];
+    $registerTitle = match ($typeFilter) {
+        'sales' => 'Sales order register',
+        'return' => 'Return order register',
+        'agent' => 'Agent orders',
+        'client' => 'Client orders',
+        default => 'All orders',
+    };
+    $registerDesc = match ($typeFilter) {
+        'agent' => 'Orders sold to distributors and dealers.',
+        'client' => 'Orders sold directly by the company.',
+        'return' => 'Return pickups from agents and clients.',
+        default => 'Agent and client orders from draft through delivery.',
+    };
 
     $totalOrders = $orders instanceof \Illuminate\Pagination\LengthAwarePaginator ? $orders->total() : $orders->count();
     $onPageCount = $orders->count();
@@ -48,7 +63,7 @@
 <div class="erp-order-page erp-order-page--index screen-sales-orders">
     <x-admin.order-toolbar
         title="Sales orders"
-        subtitle="Track agent orders from draft through delivery."
+        subtitle="Track agent and direct client orders from draft through delivery."
         :back-url="route('admin.dashboard')"
         back-label="Dashboard"
     >
@@ -70,53 +85,15 @@
         </div>
     @endif
 
-    @if($orders->isNotEmpty())
-        <div class="erp-po-index-stats">
-            <div class="erp-po-index-stat">
-                <div class="erp-po-index-stat__head">
-                    <span class="erp-po-index-stat__label">Total orders</span>
-                    <span class="erp-po-index-stat__icon erp-po-index-stat__icon--brand">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
-                    </span>
-                </div>
-                <p class="erp-po-index-stat__value">{{ number_format($totalOrders) }}</p>
-                <p class="erp-po-index-stat__hint">{{ number_format($onPageCount) }} on this page · {{ number_format($totalOrders) }} total</p>
-            </div>
-
-            <div class="erp-po-index-stat">
-                <div class="erp-po-index-stat__head">
-                    <span class="erp-po-index-stat__label">Revenue</span>
-                    <span class="erp-po-index-stat__icon erp-po-index-stat__icon--success">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    </span>
-                </div>
-                <p class="erp-po-index-stat__value {{ $totalRevenue < 0 ? 'erp-po-index-stat__value--negative' : '' }}">{{ $currencyCode }} {{ number_format($totalRevenue, 0) }}</p>
-                <p class="erp-po-index-stat__hint">Current page total</p>
-            </div>
-
-            <div class="erp-po-index-stat">
-                <div class="erp-po-index-stat__head">
-                    <span class="erp-po-index-stat__label">Commission</span>
-                    <span class="erp-po-index-stat__icon erp-po-index-stat__icon--brand">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
-                    </span>
-                </div>
-                <p class="erp-po-index-stat__value">{{ $currencyCode }} {{ number_format($totalCommission, 0) }}</p>
-                <p class="erp-po-index-stat__hint">Agent commission</p>
-            </div>
-
-            <div class="erp-po-index-stat">
-                <div class="erp-po-index-stat__head">
-                    <span class="erp-po-index-stat__label">In progress</span>
-                    <span class="erp-po-index-stat__icon erp-po-index-stat__icon--warning">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
-                    </span>
-                </div>
-                <p class="erp-po-index-stat__value">{{ $pendingOrders + $processingOrders }}</p>
-                <p class="erp-po-index-stat__hint">{{ $pendingOrders }} pending · {{ $processingOrders }} processing</p>
-            </div>
-        </div>
-    @endif
+    <x-dashboard.snapshot-kpis
+        :show-header="false"
+        :cards="[
+            ['label' => 'Orders', 'numeric' => number_format($orderStats['count']), 'caption' => $registerTitle, 'tone' => 'brand', 'icon' => 'orders'],
+            ['label' => 'Order value', 'numeric' => number_format($orderStats['revenue'], 0), 'currency' => true, 'caption' => 'Full list, not only this page', 'tone' => 'purple', 'valueTone' => $orderStats['revenue'] < 0 ? 'danger' : 'brand', 'icon' => 'revenue'],
+            ['label' => 'Commission', 'numeric' => number_format($orderStats['commission'], 0), 'currency' => true, 'caption' => 'Agent commission', 'tone' => 'success', 'icon' => 'receivables'],
+            ['label' => 'Still open', 'numeric' => number_format($orderStats['open']), 'caption' => 'Not delivered or cancelled', 'tone' => 'orange', 'valueTone' => $orderStats['open'] > 0 ? 'warning' : 'neutral', 'icon' => 'delivery'],
+        ]"
+    />
 
     <div class="erp-po-index-filters">
         @foreach($filterTabs as $tab)
@@ -133,10 +110,8 @@
     <div class="erp-order-list-card erp-po-index-table-card">
         <div class="erp-po-index-table-card__head">
             <div>
-                <h2 class="erp-po-index-table-card__title">
-                    {{ $typeFilter === 'sales' ? 'Sales order register' : ($typeFilter === 'return' ? 'Return order register' : 'All orders') }}
-                </h2>
-                <p class="erp-po-index-table-card__desc">Agent orders from draft through fulfillment and delivery.</p>
+                <h2 class="erp-po-index-table-card__title">{{ $registerTitle }}</h2>
+                <p class="erp-po-index-table-card__desc">{{ $registerDesc }}</p>
             </div>
             @if($totalOrders > 0)
                 <span class="erp-po-index-table-card__badge">
@@ -149,12 +124,13 @@
             <table class="erp-order-list-table erp-so-index-table">
                 <thead>
                     <tr>
-                        <th>Agent</th>
+                        <th>Customer</th>
                         <th>Type</th>
                         <th>Delivery</th>
                         <th>Status</th>
                         <th class="is-right">Total</th>
                         <th class="is-right">Commission</th>
+                        <th>Payment</th>
                         <th>Invoice</th>
                         <th class="text-right">Actions</th>
                     </tr>
@@ -163,7 +139,7 @@
                     @forelse($orders as $order)
                         @php
                             $tone = $statusColors[$order->status] ?? 'neutral';
-                            $agentName = $order->agent->name ?? '—';
+                            $agentName = $order->buyerName();
                             $agentInitial = strtoupper(substr(trim($agentName), 0, 1)) ?: '?';
                         @endphp
                         <tr>
@@ -174,17 +150,17 @@
                                         <a href="{{ route('admin.orders.show', $order) }}" class="erp-po-index-supplier__name hover:text-brand-600 dark:hover:text-brand-400">
                                             {{ $agentName }}
                                         </a>
-                                        <p class="erp-po-index-po-meta">#{{ $order->id }} · {{ $order->agent->zone ?? '—' }}</p>
+                                        <p class="erp-po-index-po-meta">#{{ $order->id }} · {{ $order->client_id ? 'Client' : 'Agent' }}{{ $order->buyerPlace() ? ' · '.$order->buyerPlace() : '' }}</p>
                                     </div>
                                 </div>
                             </td>
                             <td>
                                 <span @class([
                                     'erp-po-status',
-                                    'erp-po-status--neutral' => $order->order_type !== 'return',
-                                    'erp-po-status--warning' => $order->order_type === 'return',
+                                    'erp-po-status--neutral' => ! $order->isReturnOrder(),
+                                    'erp-po-status--warning' => $order->isReturnOrder(),
                                 ])>
-                                    {{ $order->order_type === 'return' ? 'Return' : ucfirst($order->order_type) }}
+                                    {{ \App\Models\SalesMasterOption::label(\App\Models\SalesMasterOption::ORDER_TYPE, $order->order_type) }}
                                 </span>
                             </td>
                             <td class="whitespace-nowrap">
@@ -203,8 +179,8 @@
                             <td class="is-right whitespace-nowrap">
                                 <span @class([
                                     'erp-table-num font-semibold',
-                                    'text-error-600 dark:text-error-400' => $order->order_type === 'return',
-                                    'text-gray-900 dark:text-white' => $order->order_type !== 'return',
+                                    'text-error-600 dark:text-error-400' => $order->isReturnOrder(),
+                                    'text-gray-900 dark:text-white' => ! $order->isReturnOrder(),
                                 ])>
                                     {{ $currencyCode }} {{ number_format($order->total, 2) }}
                                 </span>
@@ -213,6 +189,16 @@
                                 <span class="erp-table-num font-semibold text-success-600 dark:text-success-400">
                                     {{ $currencyCode }} {{ number_format($order->commission_total ?? 0, 2) }}
                                 </span>
+                            </td>
+                            <td class="whitespace-nowrap align-middle">
+                                @php $due = $order->invoice ? (float) $order->invoice->outstanding : null; @endphp
+                                @if(! $order->invoice)
+                                    <span class="text-xs text-gray-400">No invoice</span>
+                                @elseif($due > 0.01)
+                                    <a href="{{ route('admin.finance.show', $order->invoice) }}?pay=1" class="erp-po-status erp-po-status--warning">Due {{ number_format($due, 0) }}</a>
+                                @else
+                                    <span class="erp-po-status erp-po-status--success">Paid</span>
+                                @endif
                             </td>
                             <td class="whitespace-nowrap align-middle">
                                 @if($order->invoice)
@@ -239,14 +225,14 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="!px-6 !py-16 text-center">
+                            <td colspan="9" class="!px-6 !py-16 text-center">
                                 <div class="erp-po-index-empty">
                                     <div class="erp-po-index-empty__icon" aria-hidden="true">
                                         <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
                                     </div>
                                     <p class="text-base font-semibold text-gray-900 dark:text-white">No orders yet</p>
                                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                                        Create your first sales order to start tracking agent fulfillment.
+                                        Create a sales order for an agent or a direct client.
                                     </p>
                                     <a href="{{ route('admin.orders.create') }}" class="erp-order-btn erp-order-btn--brand mt-5">
                                         New sales order

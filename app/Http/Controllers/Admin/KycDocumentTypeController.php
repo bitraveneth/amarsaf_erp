@@ -10,9 +10,7 @@ class KycDocumentTypeController extends Controller
 {
     public function index()
     {
-        $types = KycDocumentType::ordered()->paginate(20);
-
-        return view('admin.kyc-document-types.index', compact('types'));
+        return redirect()->route('admin.agent-master.index')->withFragment('kyc');
     }
 
     public function store(Request $request)
@@ -26,13 +24,21 @@ class KycDocumentTypeController extends Controller
             'sort_order' => (int) (KycDocumentType::max('sort_order') + 10),
         ]);
 
-        return back()->with('status', 'KYC document type added.');
+        return redirect()->route('admin.agent-master.index')->withFragment('kyc')->with('status', 'KYC document type added.');
     }
 
     public function destroy(KycDocumentType $kycDocumentType)
     {
+        $used = $kycDocumentType->usageCount();
+        if ($used > 0) {
+            return redirect()
+                ->route('admin.agent-master.index')
+                ->withFragment('kyc')
+                ->with('error', $kycDocumentType->name.' is used on '.$used.' agent'.($used === 1 ? '' : 's').' and cannot be deleted.');
+        }
+
         $kycDocumentType->delete();
 
-        return back()->with('status', 'KYC document type deleted.');
+        return redirect()->route('admin.agent-master.index')->withFragment('kyc')->with('status', 'KYC document type deleted.');
     }
 }

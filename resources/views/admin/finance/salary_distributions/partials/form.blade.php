@@ -74,8 +74,14 @@
 {{-- Salary Breakdown Section --}}
 <div class="form-section mt-8 space-y-5">
     <div class="section-header border-b border-gray-200 pb-4 dark:border-gray-800">
-        <h3 class="text-title-sm font-semibold text-gray-900 dark:text-white">Salary breakdown</h3>
-        <p class="text-theme-sm text-gray-500 dark:text-gray-400">Enter the detailed compensation components.</p>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+                <h3 class="text-title-sm font-semibold text-gray-900 dark:text-white">Salary breakdown</h3>
+                <p class="text-theme-sm text-gray-500 dark:text-gray-400">Amounts come from the employee contract, which uses the HR master split. You can still change them before saving.</p>
+            </div>
+            <button type="button" id="fill-from-contract" class="erp-btn-secondary erp-btn--sm shrink-0">Fill from contract</button>
+        </div>
+        <p id="contract-pay-note" class="text-theme-xs text-gray-500 dark:text-gray-400"></p>
     </div>
     
     <div class="form-grid grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">

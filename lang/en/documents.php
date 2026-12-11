@@ -114,6 +114,9 @@ return [
         'product' => 'Product',
         'material' => 'Material',
         'sku' => 'SKU',
+        'qty_per_unit' => 'Qty per unit',
+        'unit_cost_wac' => 'Unit cost (WAC)',
+        'line_cost' => 'Line cost',
         'qty' => 'Qty',
         'unit' => 'Unit price',
         'amount' => 'Amount',
@@ -144,6 +147,8 @@ return [
         'po_total' => 'PO total',
         'paid' => 'Paid to date',
         'material_cost' => 'Material cost',
+        'material_cost_unit' => 'Material cost / unit',
+        'material_cost_run' => 'Material cost / run',
     ],
 
     'signatures' => [

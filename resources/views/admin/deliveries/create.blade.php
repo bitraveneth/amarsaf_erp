@@ -128,7 +128,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Optional: Assign specific vehicle</p>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Any truck can run any route.</p>
                     @error('vehicle_id')
                         <p class="mt-1 text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
                     @enderror
@@ -149,11 +149,7 @@
                         <select id="status" 
                                 name="status"
                                 class="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                            @foreach(['scheduled', 'in_transit', 'delivered', 'exception'] as $status)
-                                <option value="{{ $status }}" {{ old('status', 'scheduled') == $status ? 'selected' : '' }}>
-                                    {{ ucfirst(str_replace('_', ' ', $status)) }}
-                                </option>
-                            @endforeach
+                            @include('admin.logistics.partials.status-options', ['includeDelivered' => false, 'selected' => old('status', 'scheduled')])
                         </select>
                     </div>
                     @error('status')

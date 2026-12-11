@@ -117,18 +117,15 @@
                     <label for="production_date" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                         Production Date <span class="text-error-500">*</span>
                     </label>
-                    <div class="relative">
-                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                            <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                            </svg>
-                        </div>
-                        <input type="date" 
-                               id="production_date" 
-                               name="production_date" 
-                               value="{{ old('production_date', $batch->production_date ? \Carbon\Carbon::parse($batch->production_date)->format('Y-m-d') : '') }}" 
+                    <div>
+                        <input type="text"
+                               id="production_date"
+                               name="production_date"
+                               value="{{ old('production_date', $batch->production_date ? \Carbon\Carbon::parse($batch->production_date)->format('Y-m-d') : '') }}"
                                required
-                               class="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                               autocomplete="off"
+                               placeholder="Select a date"
+                               class="erp-input w-full">
                     </div>
                     @error('production_date')
                         <p class="mt-1 text-sm text-error-600 dark:text-error-500">{{ $message }}</p>
@@ -140,17 +137,14 @@
                     <label for="expiry_date" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                         Expiry Date
                     </label>
-                    <div class="relative">
-                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                            <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                            </svg>
-                        </div>
-                        <input type="date" 
-                               id="expiry_date" 
-                               name="expiry_date" 
+                    <div>
+                        <input type="text"
+                               id="expiry_date"
+                               name="expiry_date"
                                value="{{ old('expiry_date', $batch->expiry_date ? \Carbon\Carbon::parse($batch->expiry_date)->format('Y-m-d') : '') }}"
-                               class="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                               autocomplete="off"
+                               placeholder="Select a date"
+                               class="erp-input w-full">
                     </div>
                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Leave blank if no expiry date</p>
                     @error('expiry_date')
@@ -261,4 +255,28 @@
         </div>
     </div>
 </div>
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        ['production_date', 'expiry_date'].forEach(function (id) {
+            const input = document.getElementById(id);
+            if (!input || !window.flatpickr) {
+                return;
+            }
+            window.flatpickr(input, {
+                dateFormat: 'Y-m-d',
+                altInput: true,
+                altFormat: 'd M Y',
+                allowInput: false,
+                disableMobile: true,
+                onReady(_dates, _str, instance) {
+                    if (instance.altInput) {
+                        instance.altInput.className = input.className;
+                    }
+                },
+            });
+        });
+    });
+</script>
+@endpush
 @endsection

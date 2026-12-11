@@ -7,9 +7,11 @@ use App\Models\Agent;
 use App\Models\AgentCommissionRule;
 use App\Models\AgentPriceList;
 use App\Models\Product;
+use App\Models\SalesMasterOption;
 use App\Support\AgentCommissionSync;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AgentPricingController extends Controller
@@ -32,7 +34,7 @@ class AgentPricingController extends Controller
             'commissions.*.sku' => 'nullable|string',
             'commissions.*.type' => 'nullable|in:percentage,fixed',
             'commissions.*.value' => 'nullable|numeric|min:0',
-            'commissions.*.order_type' => 'nullable|in:regular,bulk,sample,return',
+            'commissions.*.order_type' => ['nullable', Rule::exists('sales_master_options', 'code')->where('kind', SalesMasterOption::ORDER_TYPE)],
             'commissions.*.frequency' => 'nullable|in:per_order,monthly',
             'commissions.*.threshold_min' => 'nullable|numeric|min:0',
             'commissions.*.threshold_max' => 'nullable|numeric|min:0',

@@ -2,7 +2,8 @@
 
 @section('content')
 @php
-    $isReturnOrder = ($order->order_type ?? null) === 'return';
+    $isReturnOrder = $order->isReturnOrder();
+    $typeLabel = \App\Models\SalesMasterOption::label(\App\Models\SalesMasterOption::ORDER_TYPE, $order->order_type);
     $currencyCode = config('app.currency', 'BDT');
 @endphp
 <div class="max-w-6xl mx-auto space-y-8">
@@ -34,7 +35,7 @@
                         @endif
                     </div>
                     <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                        {{ $order->agent->name }} · {{ $isReturnOrder ? 'Return' : ucfirst($order->order_type) }} · {{ $order->agent_reference ?? 'No reference' }}
+                        {{ $order->buyerName() }} · {{ $typeLabel }}@if($order->agent_reference) · {{ $order->agent_reference }}@endif
                     </p>
                 </div>
             </div>
@@ -109,7 +110,7 @@
                 <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
                     {{ $isReturnOrder
                         ? 'This is a commercial return order. It records the negative sales transaction only. Use "Record stock return" after goods are physically received back into inventory.'
-                        : 'Adjust delivery date and internal notes. Line items and agent are managed from the original order.' }}
+                        : 'Adjust the delivery date and notes. Line items stay as they were saved.' }}
                 </p>
             </div>
         </div>
@@ -152,10 +153,9 @@
                     </div>
                     
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pl-11">
-                        <!-- Agent (Read-only) -->
                         <div class="space-y-2">
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                Agent
+                                {{ $order->client_id ? 'Client' : 'Agent' }}
                             </label>
                             <div class="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50/80 px-4 py-3 dark:border-gray-700 dark:bg-gray-800/50">
                                 <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-100 dark:bg-brand-900/30">
@@ -164,9 +164,13 @@
                                     </svg>
                                 </div>
                                 <div>
-                                    <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ $order->agent->name }}</p>
+                                    <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ $order->buyerName() }}</p>
                                     <p class="text-xs text-gray-500 dark:text-gray-400">
-                                        {{ $order->agent->zone ?? '—' }} · {{ $order->agent->area ?? '—' }}
+                                        @if($order->client)
+                                            {{ $order->client->district ?: '—' }}
+                                        @else
+                                            {{ $order->agent?->zone ?? '—' }} · {{ $order->agent?->area ?? '—' }}
+                                        @endif
                                     </p>
                                 </div>
                             </div>

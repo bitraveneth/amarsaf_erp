@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Agent;
 use App\Models\AgentAdvance;
+use App\Models\Client;
 use App\Models\AgentCommissionRule;
 use App\Models\AgentPriceList;
 use App\Models\Delivery;
@@ -13,14 +14,17 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusHistory;
 use App\Models\Product;
+use App\Models\SalesMasterOption;
 use App\Models\StockEntry;
 use App\Models\StockMovement;
 use App\Services\Sales\SalesFulfillmentGuide;
 use App\Services\Sales\SalesFulfillmentMetrics;
 use App\Support\CommissionCalculator;
+use App\Support\Sales\OrderTotals;
 use App\Support\Documents\PickingListBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
@@ -28,28 +32,44 @@ class OrderController extends Controller
     public function index(Request $request)
     {
         $orderTypeFilter = $request->query('type', 'all');
-        if (! in_array($orderTypeFilter, ['all', 'sales', 'return'], true)) {
+        if (! in_array($orderTypeFilter, ['all', 'sales', 'return', 'agent', 'client'], true)) {
             $orderTypeFilter = 'all';
         }
 
-        $orders = Order::with(['agent', 'invoice', 'deliveries'])
+        $filtered = Order::query()
             ->when($orderTypeFilter === 'sales', function ($query) {
-                $query->where('order_type', '!=', 'return');
+                $query->whereNotIn('order_type', SalesMasterOption::returnCodes());
             })
             ->when($orderTypeFilter === 'return', function ($query) {
-                $query->where('order_type', 'return');
+                $query->whereIn('order_type', SalesMasterOption::returnCodes());
             })
+            ->when($orderTypeFilter === 'agent', function ($query) {
+                $query->whereNotNull('agent_id');
+            })
+            ->when($orderTypeFilter === 'client', function ($query) {
+                $query->whereNotNull('client_id');
+            });
+
+        $orderStats = [
+            'count' => (clone $filtered)->count(),
+            'revenue' => (float) (clone $filtered)->sum('total'),
+            'commission' => (float) (clone $filtered)->sum('commission_total'),
+            'open' => (clone $filtered)->whereNotIn('status', ['delivered', 'cancelled'])->count(),
+        ];
+
+        $orders = $filtered
+            ->with(['agent', 'client', 'invoice.receipts', 'invoice.creditNotes', 'invoice.advanceApplications', 'deliveries'])
             ->latest()
             ->paginate(10)
             ->withQueryString();
 
-        return view('admin.orders.index', compact('orders', 'orderTypeFilter'));
+        return view('admin.orders.index', compact('orders', 'orderTypeFilter', 'orderStats'));
     }
 
     public function pickingOverview()
     {
-        $orders = Order::with(['agent', 'items'])
-            ->where('order_type', '!=', 'return')
+        $orders = Order::with(['agent', 'client', 'items'])
+            ->whereNotIn('order_type', SalesMasterOption::returnCodes())
             ->whereIn('status', ['confirmed', 'picked'])
             ->latest()
             ->paginate(10);
@@ -61,6 +81,7 @@ class OrderController extends Controller
     {
         $order->load([
             'agent',
+            'client',
             'items.product.taxClass',
             'items.deliveryItems',
             'statusHistory',
@@ -76,14 +97,14 @@ class OrderController extends Controller
 
     public function edit(Order $order)
     {
-        $order->load(['agent', 'items.product']);
+        $order->load(['agent', 'client', 'items.product']);
 
         return view('admin.orders.edit', compact('order'));
     }
 
     public function pickingList(Order $order, SalesFulfillmentGuide $fulfillmentGuide)
     {
-        $order->load(['agent', 'items.product', 'delivery', 'deliveries']);
+        $order->load(['agent', 'client', 'items.product', 'delivery', 'deliveries']);
         $lines = PickingListBuilder::linesForOrder($order);
         $fulfillment = $fulfillmentGuide->forOrder($order, auth()->user());
         $metrics = SalesFulfillmentMetrics::summarize($order);
@@ -95,7 +116,7 @@ class OrderController extends Controller
     {
         $agents = Agent::orderBy('name')->get();
         // Only sellable finished products should be available on the order form
-        $products = Product::where(function ($q) {
+        $products = Product::with('taxClass')->where(function ($q) {
             $q->whereNull('product_type')
                 ->orWhere('product_type', 'finished');
         })
@@ -117,23 +138,32 @@ class OrderController extends Controller
 
         return view('admin.orders.create', [
             'agents' => $agents,
+            'clients' => Client::query()->where('is_active', true)->orderBy('name')->get(),
+            'buyer' => request('buyer') === 'client' ? 'client' : 'agent',
+            'selectedClientId' => request('client_id'),
             'products' => $products,
             'availability' => $availability,
             'priceLists' => $priceLists,
+            'orderTypes' => SalesMasterOption::query()->kind(SalesMasterOption::ORDER_TYPE)->get(),
+            'paymentMethods' => SalesMasterOption::query()->kind(SalesMasterOption::PAYMENT_METHOD)->get(),
         ]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'agent_id' => 'required|exists:agents,id',
-            'order_type' => 'required|in:regular,bulk,sample,return',
+            'buyer_type' => 'required|in:agent,client',
+            'agent_id' => 'nullable|required_if:buyer_type,agent|exists:agents,id',
+            'client_id' => 'nullable|required_if:buyer_type,client|exists:clients,id',
+            'order_type' => ['required', Rule::exists('sales_master_options', 'code')->where('kind', SalesMasterOption::ORDER_TYPE)],
             'agent_reference' => 'nullable|string|max:255',
             'delivery_date' => 'nullable|date',
             'delivery_contact_name' => 'nullable|string|max:255',
             'delivery_contact_phone' => 'nullable|string|max:50',
             'delivery_address' => 'nullable|string',
-            'payment_mode' => 'nullable|in:cash,credit,bkash,bank_transfer',
+            'payment_mode' => ['nullable', Rule::exists('sales_master_options', 'code')->where('kind', SalesMasterOption::PAYMENT_METHOD)],
+            'discount_amount' => 'nullable|numeric|min:0',
+            'shipping_amount' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|exists:products,id',
@@ -147,14 +177,23 @@ class OrderController extends Controller
 
         $order = DB::transaction(function () use ($data) {
             $calculator = app(CommissionCalculator::class);
+            $isClient = $data['buyer_type'] === 'client';
+            $client = $isClient ? Client::findOrFail($data['client_id']) : null;
             $order = Order::create([
-                'agent_id' => $data['agent_id'],
+                'agent_id' => $isClient ? null : $data['agent_id'],
+                'client_id' => $isClient ? $client->id : null,
                 'order_type' => $data['order_type'],
-                'agent_reference' => $data['agent_reference'] ?? null,
+                'agent_reference' => $isClient ? null : ($data['agent_reference'] ?? null),
                 'delivery_date' => $data['delivery_date'] ?? null,
-                'delivery_contact_name' => $data['delivery_contact_name'] ?? null,
-                'delivery_contact_phone' => $data['delivery_contact_phone'] ?? null,
-                'delivery_address' => $data['delivery_address'] ?? null,
+                'delivery_contact_name' => filled($data['delivery_contact_name'] ?? null)
+                    ? $data['delivery_contact_name']
+                    : ($client?->contact_name ?: $client?->name),
+                'delivery_contact_phone' => filled($data['delivery_contact_phone'] ?? null)
+                    ? $data['delivery_contact_phone']
+                    : $client?->phone,
+                'delivery_address' => filled($data['delivery_address'] ?? null)
+                    ? $data['delivery_address']
+                    : $client?->addressLine(),
                 'status' => 'confirmed',
                 'total' => 0,
                 'notes' => $data['notes'] ?? null,
@@ -167,27 +206,41 @@ class OrderController extends Controller
                 'changed_at' => now(),
             ]);
 
-            $agentPrices = AgentPriceList::where('agent_id', $data['agent_id'])
-                ->pluck('price', 'product_id');
-            $products = Product::whereIn('id', collect($data['items'])->pluck('product_id'))
+            $agentPrices = $isClient
+                ? collect()
+                : AgentPriceList::where('agent_id', $data['agent_id'])->pluck('price', 'product_id');
+            $products = Product::with('taxClass')->whereIn('id', collect($data['items'])->pluck('product_id'))
                 ->get()
                 ->keyBy('id');
-            $commissionRules = AgentCommissionRule::where('agent_id', $data['agent_id'])->get();
+            $commissionRules = $isClient
+                ? collect()
+                : AgentCommissionRule::where('agent_id', $data['agent_id'])->get();
 
             $total = 0;
             $commissionTotal = 0;
+            $quoteLines = [];
 
             foreach ($data['items'] as $item) {
                 $productId = $item['product_id'];
                 $quantity = $item['quantity'];
+                $product = $products[$productId] ?? null;
+                $typedPrice = (float) $item['unit_price'];
+                if ($typedPrice <= 0) {
+                    $typedPrice = $data['buyer_type'] === 'client'
+                        ? (float) ($product?->mrp ?? 0)
+                        : (float) ($agentPrices[$productId] ?? $product?->base_price ?? 0);
+                }
                 $unitPrice = $this->resolveUnitPrice(
                     $data['order_type'],
-                    (float) ($agentPrices[$productId] ?? $item['unit_price'])
+                    $this->acceptedUnitPrice($data['buyer_type'], $product, $typedPrice)
                 );
                 $lineTotal = $quantity * $unitPrice;
                 $total += $lineTotal;
+                $quoteLines[] = [
+                    'gross' => round($lineTotal, 2),
+                    'rate' => (float) (optional($product?->taxClass)->rate ?? 0),
+                ];
 
-                $product = $products[$productId] ?? null;
                 $sku = $product ? $product->sku : null;
 
                 $lineCommission = $this->orderTypeSupportsCommission($data['order_type'])
@@ -264,16 +317,27 @@ class OrderController extends Controller
                 }
             }
 
-            $this->enforceCreditLimit($order, (float) $total, $data['payment_mode'] ?? null);
+            $quote = OrderTotals::calculate(
+                $quoteLines,
+                (float) ($data['discount_amount'] ?? 0),
+                (float) ($data['shipping_amount'] ?? 0)
+            );
+
+            $this->enforceCreditLimit($order, (float) $quote['total'], $data['payment_mode'] ?? null);
 
             $order->update([
-                'total' => $total,
+                'total' => $quote['total'],
+                'discount_amount' => $quote['discount'],
+                'shipping_amount' => $quote['shipping'],
+                'vat_amount' => $quote['vat'],
                 'commission_total' => $commissionTotal,
                 'is_credit_used' => $this->usesCredit($data['payment_mode'] ?? null, $data['order_type']),
             ]);
 
             return $order;
         });
+
+        app(FinanceController::class)->ensureInvoiceForOrder($order->fresh());
 
         return redirect()->route('admin.orders.index')->with('status', 'Order created.');
     }
@@ -394,8 +458,12 @@ class OrderController extends Controller
             'delivery_contact_name' => 'nullable|string|max:255',
             'delivery_contact_phone' => 'nullable|string|max:50',
             'delivery_address' => 'nullable|string',
-            'payment_mode' => 'nullable|in:cash,credit,bkash,bank_transfer',
+            'payment_mode' => ['nullable', Rule::exists('sales_master_options', 'code')->where('kind', SalesMasterOption::PAYMENT_METHOD)],
         ]);
+
+        if (array_key_exists('payment_mode', $data)) {
+            $data['is_credit_used'] = $this->usesCredit($data['payment_mode'], $order->order_type);
+        }
 
         $order->update($data);
 
@@ -504,9 +572,38 @@ class OrderController extends Controller
         return redirect()->route('admin.orders.index')->with('status', 'Order deleted.');
     }
 
+    protected function acceptedUnitPrice(string $buyerType, ?Product $product, float $unitPrice): float
+    {
+        $mrp = (float) ($product->mrp ?? 0);
+
+        if ($mrp > 0 && $unitPrice - $mrp > 0.00001) {
+            throw ValidationException::withMessages([
+                'items' => [($product->name ?? 'Product').' cannot be sold above MRP '.number_format($mrp, 2).'.'],
+            ]);
+        }
+
+        if ($buyerType === 'client' && $mrp <= 0 && $unitPrice <= 0) {
+            throw ValidationException::withMessages([
+                'items' => [($product->name ?? 'This product').' has no MRP. Type the selling price.'],
+            ]);
+        }
+
+        return $unitPrice;
+    }
+
+    protected function salesType(string $orderType): ?SalesMasterOption
+    {
+        return SalesMasterOption::findCode(SalesMasterOption::ORDER_TYPE, $orderType);
+    }
+
     protected function resolveUnitPrice(string $orderType, float $unitPrice): float
     {
-        if (in_array($orderType, ['sample', 'return'], true)) {
+        $type = $this->salesType($orderType);
+        $zero = $type
+            ? (! $type->billable || $type->counts_as_return)
+            : in_array($orderType, ['sample', 'return'], true);
+
+        if ($zero) {
             return 0.0;
         }
 
@@ -515,22 +612,33 @@ class OrderController extends Controller
 
     protected function orderTypeRequiresReservation(string $orderType): bool
     {
-        return $orderType !== 'return';
+        $type = $this->salesType($orderType);
+
+        return $type ? $type->reserves_stock : $orderType !== 'return';
     }
 
     protected function orderTypeSupportsCommission(string $orderType): bool
     {
-        return in_array($orderType, ['regular', 'bulk'], true);
+        $type = $this->salesType($orderType);
+
+        return $type ? $type->earns_commission : in_array($orderType, ['regular', 'bulk'], true);
     }
 
     protected function usesCredit(?string $paymentMode, string $orderType): bool
     {
-        return $paymentMode === 'credit' && in_array($orderType, ['regular', 'bulk'], true);
+        $payment = SalesMasterOption::findCode(SalesMasterOption::PAYMENT_METHOD, $paymentMode);
+        $isCredit = $payment ? $payment->is_credit : $paymentMode === 'credit';
+        $type = $this->salesType($orderType);
+        $canUseCredit = $type
+            ? ($type->billable && ! $type->counts_as_return)
+            : in_array($orderType, ['regular', 'bulk'], true);
+
+        return $isCredit && $canUseCredit;
     }
 
     protected function enforceCreditLimit(Order $order, float $proposedTotal, ?string $paymentMode): void
     {
-        if (! $this->usesCredit($paymentMode, $order->order_type)) {
+        if (! $this->usesCredit($paymentMode, $order->order_type) || ! $order->agent_id) {
             return;
         }
 

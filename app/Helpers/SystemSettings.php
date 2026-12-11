@@ -20,6 +20,25 @@ class SystemSettings
 
     protected static string $defaultTextColorDark = '#F3F4F6';
 
+    /**
+     * Surfaces and status colors. Brand and text colors stay on their own keys.
+     *
+     * @var array<string, string>
+     */
+    protected static array $appearanceDefaults = [
+        'canvas_color_light' => '#FAF7F2',
+        'card_color_light' => '#FFFFFF',
+        'muted_color_light' => '#64748B',
+        'border_color_light' => '#E2E8F0',
+        'canvas_color_dark' => '#1C2230',
+        'card_color_dark' => '#252C3C',
+        'muted_color_dark' => '#9AA6BA',
+        'border_color_dark' => '#3E4A60',
+        'status_success_color' => '#22B573',
+        'status_warning_color' => '#FF8A24',
+        'status_danger_color' => '#EF4444',
+    ];
+
     protected static array $encryptedKeys = [
         'smtp_password',
         'sms_api_key',
@@ -175,6 +194,60 @@ class SystemSettings
     public static function defaultTextColorDark(): string
     {
         return strtoupper(self::$defaultTextColorDark);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function appearanceDefaults(): array
+    {
+        return self::$appearanceDefaults;
+    }
+
+    public static function appearanceColor(string $key): string
+    {
+        $fallback = self::$appearanceDefaults[$key] ?? '#000000';
+
+        return self::sanitizeHexColor(self::get($key)) ?? $fallback;
+    }
+
+    public static function brandThemeCss(): string
+    {
+        $light = self::brandThemeVariables();
+        $light['--color-canvas'] = self::appearanceColor('canvas_color_light');
+        $light['--erp-card'] = self::appearanceColor('card_color_light');
+        $light['--erp-text'] = self::sanitizeHexColor(self::get('text_color_light')) ?? self::$defaultTextColorLight;
+        $light['--erp-muted'] = self::appearanceColor('muted_color_light');
+        $light['--erp-border'] = self::appearanceColor('border_color_light');
+        $light = array_merge($light, self::statusScale('success', self::appearanceColor('status_success_color')));
+        $light = array_merge($light, self::statusScale('warning', self::appearanceColor('status_warning_color')));
+        $light = array_merge($light, self::statusScale('error', self::appearanceColor('status_danger_color')));
+        $light['--color-orange-500'] = $light['--color-warning-500'];
+        $light['--color-urgency'] = $light['--color-warning-500'];
+        $light['--color-danger'] = $light['--color-error-500'];
+        $light['--color-accent-green'] = $light['--color-success-500'];
+        $light['--erp-success'] = $light['--color-success-500'];
+        $light['--erp-warning'] = $light['--color-warning-500'];
+        $light['--erp-danger'] = $light['--color-error-500'];
+
+        $darkCanvas = self::appearanceColor('canvas_color_dark');
+        $darkCard = self::appearanceColor('card_color_dark');
+        $darkBorder = self::appearanceColor('border_color_dark');
+        $dark = [
+            '--color-canvas' => $darkCanvas,
+            '--color-canvas-dark' => $darkCanvas,
+            '--erp-card' => $darkCard,
+            '--erp-text' => self::sanitizeHexColor(self::get('text_color_dark')) ?? self::$defaultTextColorDark,
+            '--erp-muted' => self::appearanceColor('muted_color_dark'),
+            '--erp-border' => $darkBorder,
+            '--color-gray-950' => $darkCanvas,
+            '--color-gray-900' => $darkCard,
+            '--color-gray-800' => self::mixWithWhite($darkCard, 0.06),
+            '--color-gray-700' => $darkBorder,
+            '--color-gray-dark' => $darkCard,
+        ];
+
+        return self::cssVariableBlock(':root', $light)."\n".self::cssVariableBlock('html.dark', $dark);
     }
 
     public static function defaultThemeMode(): string
@@ -336,6 +409,61 @@ class SystemSettings
         } catch (Throwable $e) {
             return $value;
         }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected static function statusScale(string $name, string $color): array
+    {
+        return [
+            '--color-'.$name.'-400' => self::mixWithWhite($color, 0.18),
+            '--color-'.$name.'-500' => $color,
+            '--color-'.$name.'-600' => self::mixWithBlack($color, 0.14),
+            '--erp-'.$name => $color,
+        ];
+    }
+
+    /**
+     * @param  array<string, string>  $variables
+     */
+    protected static function cssVariableBlock(string $selector, array $variables): string
+    {
+        $lines = [];
+
+        foreach ($variables as $name => $value) {
+            if (! is_string($name) || ! preg_match('/^--[a-z0-9-]+$/', $name)) {
+                continue;
+            }
+
+            $safe = self::sanitizeThemeValue($value);
+            if ($safe === null) {
+                continue;
+            }
+
+            $lines[] = $name.':'.$safe.';';
+        }
+
+        return $selector.'{'.implode('', $lines).'}';
+    }
+
+    protected static function sanitizeThemeValue(string $value): ?string
+    {
+        $value = trim($value);
+
+        if (preg_match('/^#[0-9A-F]{6}$/', $value)) {
+            return $value;
+        }
+
+        if (preg_match('/^rgba\(\d{1,3}, \d{1,3}, \d{1,3}, \d(?:\.\d+)?\)$/', $value)) {
+            return $value;
+        }
+
+        if (preg_match('/^0px 0px 0px 4px rgba\(\d{1,3}, \d{1,3}, \d{1,3}, \d(?:\.\d+)?\)$/', $value)) {
+            return $value;
+        }
+
+        return null;
     }
 
     protected static function mixWithWhite(string $hex, float $ratio): string

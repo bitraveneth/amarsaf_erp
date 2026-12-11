@@ -80,7 +80,7 @@
                                         <p class="text-xs text-gray-500">Ref: {{ $order->agent_reference }}</p>
                                     @endif
                                 </td>
-                                <td>{{ $order->agent->name ?? '—' }}</td>
+                                <td>{{ $order->buyerName() }}</td>
                                 <td class="whitespace-nowrap">
                                     {{ optional($order->delivery_date)->format('d M Y') ?? 'TBD' }}
                                 </td>
